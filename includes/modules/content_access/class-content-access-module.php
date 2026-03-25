@@ -70,7 +70,65 @@ class ContentAccessModule extends AbstractModule {
 
     public function register_shortcodes_and_blocks(): void {
         add_shortcode( 'subscriptionpro_gate', [ $this->get_block(), 'render_shortcode' ] );
+        add_shortcode( 'subscriptionpro_drip_countdown', [ $this, 'render_drip_countdown_shortcode' ] );
         $this->get_block()->register();
+    }
+
+    public function render_drip_countdown_shortcode( array $atts ): string {
+        $atts = shortcode_atts(
+            [
+                'content_id'   => 0,
+                'content_type' => '',
+            ],
+            $atts,
+            'subscriptionpro_drip_countdown'
+        );
+
+        $content_id = absint( $atts['content_id'] );
+        $content_type = sanitize_key( (string) $atts['content_type'] );
+
+        if ( $content_id <= 0 && is_singular() ) {
+            $post = get_post();
+
+            if ( $post ) {
+                $content_id   = (int) $post->ID;
+                $content_type = (string) $post->post_type;
+            }
+        }
+
+        if ( $content_id <= 0 || '' === $content_type ) {
+            return '';
+        }
+
+        $details = $this->get_evaluator()->get_drip_unlock_details( $content_id, $content_type, get_current_user_id() );
+
+        if ( ! is_array( $details ) ) {
+            return '';
+        }
+
+        $unlock_label = wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( (string) $details['unlock_at'] ) );
+        $days_label   = max( 1, (int) ( $details['days_remaining'] ?? 0 ) );
+
+        ob_start();
+        ?>
+        <div class="subscriptionpro-drip-countdown" data-unlock-at="<?php echo esc_attr( (string) $details['unlock_at'] ); ?>">
+            <strong><?php esc_html_e( 'Content unlock countdown', 'subscriptionpro' ); ?></strong>
+            <p>
+                <?php
+                echo esc_html(
+                    sprintf(
+                        /* translators: 1: number of days, 2: unlock date */
+                        __( 'This content unlocks in approximately %1$d day(s), on %2$s.', 'subscriptionpro' ),
+                        $days_label,
+                        $unlock_label
+                    )
+                );
+                ?>
+            </p>
+        </div>
+        <?php
+
+        return (string) ob_get_clean();
     }
 
     public function maybe_handle_full_restriction_redirect(): void {

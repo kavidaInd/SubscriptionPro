@@ -72,19 +72,96 @@ class BillingCoreAjax extends AbstractAjaxHandler {
                 'billing_pdf_enabled'              => [ 'type' => 'bool', 'default' => true ],
                 'billing_tax_enabled'              => [ 'type' => 'bool', 'default' => false ],
                 'billing_dunning_schedule'         => [ 'type' => 'text', 'default' => '3,7,14,21' ],
+                'stripe_secret_key'               => [ 'type' => 'text', 'default' => '' ],
+                'stripe_publishable_key'          => [ 'type' => 'text', 'default' => '' ],
+                'stripe_webhook_secret'           => [ 'type' => 'text', 'default' => '' ],
+                'stripe_mode'                     => [ 'type' => 'select', 'default' => 'test', 'options' => [ 'test', 'live' ] ],
+                'stripe_tax_enabled'              => [ 'type' => 'bool', 'default' => false ],
+                'stripe_express_checkout_enabled' => [ 'type' => 'bool', 'default' => false ],
+                'paypal_client_id'                => [ 'type' => 'text', 'default' => '' ],
+                'paypal_client_secret'            => [ 'type' => 'text', 'default' => '' ],
+                'paypal_sandbox_mode'             => [ 'type' => 'bool', 'default' => true ],
+                'paypal_webhook_id'               => [ 'type' => 'text', 'default' => '' ],
+                'paypal_smart_buttons_enabled'    => [ 'type' => 'bool', 'default' => true ],
+                'paddle_seller_id'                => [ 'type' => 'text', 'default' => '' ],
+                'paddle_api_key'                  => [ 'type' => 'text', 'default' => '' ],
+                'paddle_client_token'             => [ 'type' => 'text', 'default' => '' ],
+                'paddle_webhook_secret'           => [ 'type' => 'text', 'default' => '' ],
+                'paddle_sandbox_mode'             => [ 'type' => 'bool', 'default' => true ],
+                'razorpay_key_id'                 => [ 'type' => 'text', 'default' => '' ],
+                'razorpay_key_secret'             => [ 'type' => 'text', 'default' => '' ],
+                'razorpay_webhook_secret'         => [ 'type' => 'text', 'default' => '' ],
+                'mollie_api_key'                  => [ 'type' => 'text', 'default' => '' ],
+                'manual_payment_instructions_html'=> [ 'type' => 'textarea', 'default' => '' ],
+                'manual_payment_confirmation_template_key' => [ 'type' => 'text', 'default' => 'manual_payment_pending' ],
             ]
         );
 
         $data['billing_dunning_schedule'] = $this->normalize_dunning_schedule( (string) ( $data['billing_dunning_schedule'] ?? '3,7,14,21' ) );
 
-        $ok = $this->plugin->settings->save_module_settings( 'billing', $data );
+        $billing_settings = [
+            'billing_gateway_manual_enabled'   => (bool) ( $data['billing_gateway_manual_enabled'] ?? false ),
+            'billing_gateway_stripe_enabled'   => (bool) ( $data['billing_gateway_stripe_enabled'] ?? false ),
+            'billing_gateway_paypal_enabled'   => (bool) ( $data['billing_gateway_paypal_enabled'] ?? false ),
+            'billing_gateway_paddle_enabled'   => (bool) ( $data['billing_gateway_paddle_enabled'] ?? false ),
+            'billing_gateway_razorpay_enabled' => (bool) ( $data['billing_gateway_razorpay_enabled'] ?? false ),
+            'billing_gateway_mollie_enabled'   => (bool) ( $data['billing_gateway_mollie_enabled'] ?? false ),
+            'billing_currency'                 => (string) ( $data['billing_currency'] ?? 'USD' ),
+            'billing_invoice_prefix'           => (string) ( $data['billing_invoice_prefix'] ?? 'INV' ),
+            'billing_pdf_enabled'              => (bool) ( $data['billing_pdf_enabled'] ?? true ),
+            'billing_tax_enabled'              => (bool) ( $data['billing_tax_enabled'] ?? false ),
+            'billing_dunning_schedule'         => (string) ( $data['billing_dunning_schedule'] ?? '3,7,14,21' ),
+        ];
+
+        $module_payloads = [
+            'stripe'    => [
+                'stripe_secret_key'               => (string) ( $data['stripe_secret_key'] ?? '' ),
+                'stripe_publishable_key'          => (string) ( $data['stripe_publishable_key'] ?? '' ),
+                'stripe_webhook_secret'           => (string) ( $data['stripe_webhook_secret'] ?? '' ),
+                'stripe_mode'                     => (string) ( $data['stripe_mode'] ?? 'test' ),
+                'stripe_tax_enabled'              => (bool) ( $data['stripe_tax_enabled'] ?? false ),
+                'stripe_express_checkout_enabled' => (bool) ( $data['stripe_express_checkout_enabled'] ?? false ),
+            ],
+            'paypal'    => [
+                'paypal_client_id'             => (string) ( $data['paypal_client_id'] ?? '' ),
+                'paypal_client_secret'         => (string) ( $data['paypal_client_secret'] ?? '' ),
+                'paypal_sandbox_mode'          => (bool) ( $data['paypal_sandbox_mode'] ?? true ),
+                'paypal_webhook_id'            => (string) ( $data['paypal_webhook_id'] ?? '' ),
+                'paypal_smart_buttons_enabled' => (bool) ( $data['paypal_smart_buttons_enabled'] ?? true ),
+            ],
+            'paddle'    => [
+                'paddle_seller_id'      => (string) ( $data['paddle_seller_id'] ?? '' ),
+                'paddle_api_key'        => (string) ( $data['paddle_api_key'] ?? '' ),
+                'paddle_client_token'   => (string) ( $data['paddle_client_token'] ?? '' ),
+                'paddle_webhook_secret' => (string) ( $data['paddle_webhook_secret'] ?? '' ),
+                'paddle_sandbox_mode'   => (bool) ( $data['paddle_sandbox_mode'] ?? true ),
+            ],
+            'razorpay' => [
+                'razorpay_key_id'         => (string) ( $data['razorpay_key_id'] ?? '' ),
+                'razorpay_key_secret'     => (string) ( $data['razorpay_key_secret'] ?? '' ),
+                'razorpay_webhook_secret' => (string) ( $data['razorpay_webhook_secret'] ?? '' ),
+            ],
+            'mollie'    => [
+                'mollie_api_key' => (string) ( $data['mollie_api_key'] ?? '' ),
+            ],
+            'manual'    => [
+                'manual_payment_instructions_html'         => wp_kses_post( (string) ( $data['manual_payment_instructions_html'] ?? '' ) ),
+                'manual_payment_confirmation_template_key' => sanitize_key( (string) ( $data['manual_payment_confirmation_template_key'] ?? 'manual_payment_pending' ) ),
+            ],
+        ];
+
+        $ok = $this->plugin->settings->save_module_settings( 'billing', $billing_settings );
         if ( ! $ok ) {
             $this->send_error( __( 'Failed to save billing settings.', 'subscriptionpro' ), 500, 'save_failed' );
         }
 
+        foreach ( $module_payloads as $module_id => $payload ) {
+            $this->plugin->settings->save_module_settings( $module_id, $payload );
+        }
+
         $this->send_success(
             [
-                'message'       => __( 'Billing settings saved.', 'subscriptionpro' ),
+                'message'       => __( 'Billing and gateway settings saved.', 'subscriptionpro' ),
                 'trigger_event' => [
                     [
                         'name'   => 'subscriptionpro:billing-settings-saved',

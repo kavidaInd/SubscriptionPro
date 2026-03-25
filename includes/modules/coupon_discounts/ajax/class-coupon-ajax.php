@@ -57,6 +57,8 @@ class CouponAjax extends AbstractAjaxHandler {
                 'free_trial_days' => isset( $_POST['free_trial_days'] ) ? absint( wp_unslash( (string) $_POST['free_trial_days'] ) ) : 0,
                 'free_months'     => isset( $_POST['free_months'] ) ? absint( wp_unslash( (string) $_POST['free_months'] ) ) : 0,
                 'setup_fee_waiver'=> ! empty( $_POST['setup_fee_waiver'] ),
+                'first_purchase_only' => ! empty( $_POST['first_purchase_only'] ),
+                'allow_stacking'      => ! empty( $_POST['allow_stacking'] ),
             ],
             'updated_at'     => current_time( 'mysql' ),
         ];
@@ -155,6 +157,8 @@ class CouponAjax extends AbstractAjaxHandler {
             'user_limit_reached'   => __( 'You have already used this coupon the maximum number of times.', 'subscriptionpro' ),
             'plan_not_applicable'  => __( 'This coupon is not available for the selected plan.', 'subscriptionpro' ),
             'below_minimum_amount' => __( 'Your order total is below the minimum amount required for this coupon.', 'subscriptionpro' ),
+            'first_purchase_only'  => __( 'This coupon is only available on a customer’s first paid purchase.', 'subscriptionpro' ),
+            'stacking_not_allowed' => __( 'This coupon cannot be combined with an existing subscription discount.', 'subscriptionpro' ),
             default                => __( 'Coupon could not be validated.', 'subscriptionpro' ),
         };
     }

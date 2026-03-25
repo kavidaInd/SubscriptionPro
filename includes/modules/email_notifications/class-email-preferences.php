@@ -23,6 +23,7 @@ class EmailPreferences {
         'invoice_paid',
         'invoice_failed',
         'subscription_cancelled',
+        'subscription_renewal_reminder',
     ];
 
     public function can_send( int $user_id, string $template_key ): bool {

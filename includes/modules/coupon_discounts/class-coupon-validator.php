@@ -8,6 +8,7 @@
 namespace SubscriptionPro\modules\coupon_discounts;
 
 use SubscriptionPro\Plugin;
+use SubscriptionPro\modules\billing_core\db\InvoicesTable;
 use SubscriptionPro\modules\coupon_discounts\db\CouponsTable;
 use SubscriptionPro\modules\coupon_discounts\db\CouponUsageTable;
 
@@ -23,13 +24,16 @@ class CouponValidator {
 
     private CouponUsageTable $usage_table;
 
+    private InvoicesTable $invoices_table;
+
     public function __construct( Plugin $plugin ) {
         $this->plugin        = $plugin;
         $this->coupons_table = new CouponsTable();
         $this->usage_table   = new CouponUsageTable();
+        $this->invoices_table= new InvoicesTable();
     }
 
-    public function validate( string $code, int $user_id, int $plan_id, float $amount ): array {
+    public function validate( string $code, int $user_id, int $plan_id, float $amount, array $context = [] ): array {
         $coupon = $this->coupons_table->find_by_code( strtoupper( sanitize_text_field( $code ) ) );
 
         if ( ! $coupon ) {
@@ -77,6 +81,25 @@ class CouponValidator {
             return $this->invalid_result( 'below_minimum_amount', $coupon );
         }
 
+        $metadata = is_array( $coupon['metadata'] ?? null ) ? $coupon['metadata'] : [];
+
+        if ( ! empty( $metadata['first_purchase_only'] ) && ! $this->is_first_purchase_eligible( $user_id ) ) {
+            return $this->invalid_result( 'first_purchase_only', $coupon );
+        }
+
+        if (
+            empty( $metadata['allow_stacking'] ) &&
+            (
+                ! empty( $context['existing_discount_id'] ) ||
+                (
+                    ! empty( $context['existing_coupon_id'] ) &&
+                    (int) $context['existing_coupon_id'] !== (int) ( $coupon['id'] ?? 0 )
+                )
+            )
+        ) {
+            return $this->invalid_result( 'stacking_not_allowed', $coupon );
+        }
+
         return [
             'valid'           => true,
             'coupon'          => $coupon,
@@ -115,5 +138,21 @@ class CouponValidator {
             default:
                 return round( max( 0, $amount ) * $value / 100, 6 );
         }
+    }
+
+    private function is_first_purchase_eligible( int $user_id ): bool {
+        if ( $user_id <= 0 ) {
+            return false;
+        }
+
+        $paid_invoices = $this->invoices_table->count(
+            [
+                'user_id' => $user_id,
+                'status'  => 'paid',
+                'type'    => 'invoice',
+            ]
+        );
+
+        return $paid_invoices <= 0;
     }
 }

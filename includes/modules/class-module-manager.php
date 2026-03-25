@@ -55,7 +55,7 @@ class ModuleManager {
     // PUBLIC API — Module Discovery & State
     // =========================================================================
 
-    public function get_all_modules(): array {
+    public function get_all_modules( bool $include_hidden = false ): array {
         $built_in  = $this->get_builtin_manifests();
         $installed = $this->get_installed_manifests();
         $all = array_merge( $built_in, $installed );
@@ -74,6 +74,13 @@ class ModuleManager {
             $m['upgrade_url']      = ! $license_ok ? self::UPGRADE_URL : '';
         }
         unset( $m );
+
+        if ( ! $include_hidden ) {
+            $all = array_filter(
+                $all,
+                static fn( array $module ): bool => empty( $module['hidden'] )
+            );
+        }
 
         return apply_filters( 'subscriptionpro/module_manager/all_modules', $all );
     }
@@ -352,6 +359,7 @@ class ModuleManager {
                 'icon'             => $manifest['icon']             ?? 'dashicons-admin-generic',
                 'removable'        => (bool) ( $manifest['removable'] ?? false ),
                 'license_required' => $manifest['license_required'] ?? 'free',
+                'hidden'           => (bool) ( $manifest['hidden'] ?? false ),
             ];
         }
 

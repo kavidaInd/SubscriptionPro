@@ -1,0 +1,9 @@
+{
+  "id": "gateway_adyen",
+  "name": "Adyen Gateway",
+  "description": "Internal Adyen payment provider managed by the centralized Payment Gateways module.",
+  "class": "SubscriptionPro\\modules\\gateway_adyen\\AdyenGatewayModule",
+  "type": "feature",
+  "priority": 41,
+  "hidden": true
+}

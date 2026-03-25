@@ -263,6 +263,11 @@ class TicketAjax extends AbstractAjaxHandler {
         $ticket_id = isset( $_POST['ticket_id'] ) ? absint( wp_unslash( (string) $_POST['ticket_id'] ) ) : 0;
         $content   = isset( $_POST['content'] ) ? wp_kses_post( wp_unslash( (string) $_POST['content'] ) ) : '';
         $is_note   = ! empty( $_POST['is_note'] );
+
+        if ( $is_note && ! current_user_can( 'manage_options' ) ) {
+            $this->send_error( __( 'You are not allowed to add internal notes.', 'subscriptionpro' ), 403, 'forbidden_internal_note' );
+        }
+
         $reply_id  = $this->module()->get_manager()->add_reply( $ticket_id, get_current_user_id(), $content, true, $is_note );
 
         if ( $reply_id <= 0 ) {

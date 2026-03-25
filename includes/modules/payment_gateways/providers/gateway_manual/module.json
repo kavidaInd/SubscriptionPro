@@ -1,0 +1,14 @@
+{
+  "id": "gateway_manual",
+  "name": "Manual Gateway",
+  "description": "Manual and bank-transfer payment workflow for SubscriptionPro subscriptions.",
+  "class": "SubscriptionPro\\modules\\gateway_manual\\ManualGatewayModule",
+  "priority": 70,
+  "type": "feature",
+  "enabled": true,
+  "icon": "fa-solid fa-building-columns",
+  "hidden": true,
+  "removable": false,
+  "license_required": "free",
+  "activation_dep": "billing_core"
+}

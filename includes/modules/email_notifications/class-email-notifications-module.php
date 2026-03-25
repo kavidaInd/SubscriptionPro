@@ -8,6 +8,8 @@
 namespace SubscriptionPro\modules\email_notifications;
 
 use SubscriptionPro\modules\billing_core\BillingCoreModule;
+use SubscriptionPro\modules\billing_core\db\PlansTable;
+use SubscriptionPro\modules\billing_core\db\SubscriptionsTable;
 use SubscriptionPro\modules\core\AbstractModule;
 use SubscriptionPro\modules\email_notifications\ajax\EmailNotificationsAjax;
 use SubscriptionPro\modules\email_notifications\db\EmailLogTable;
@@ -56,6 +58,7 @@ class EmailNotificationsModule extends AbstractModule {
         add_filter( 'cron_schedules', [ $this, 'register_cron_schedule' ] );
         add_action( 'wp_loaded', [ $this, 'register_cron_jobs' ] );
         add_action( 'subscriptionpro_email_notifications_process_queue', [ $this, 'process_queue' ] );
+        add_action( BillingCoreModule::CRON_HOOK, [ $this, 'send_renewal_reminders' ] );
         add_action( 'subscriptionpro_register_admin_pages', [ $this, 'register_admin_pages' ], 160, 1 );
         add_action( 'subscriptionpro_after_enqueue_assets', [ $this, 'enqueue_admin_assets' ] );
 
@@ -146,6 +149,80 @@ class EmailNotificationsModule extends AbstractModule {
             if ( ! $result ) {
                 continue;
             }
+        }
+    }
+
+    public function send_renewal_reminders(): void {
+        $days_before = max( 1, (int) apply_filters( 'subscriptionpro/email/renewal_reminder_days', (int) $this->plugin->settings->get_option( 'email_renewal_reminder_days', 3 ) ) );
+        $plans_table = new PlansTable();
+        $subscriptions_table = new SubscriptionsTable();
+        $subscriptions = $subscriptions_table->find_where( [], 500, 0 );
+        $now = current_time( 'timestamp', true );
+
+        foreach ( $subscriptions as $subscription ) {
+            $status = (string) ( $subscription['status'] ?? '' );
+
+            if ( ! in_array( $status, [ 'active', 'trialing' ], true ) || ! empty( $subscription['cancel_at_period_end'] ) ) {
+                continue;
+            }
+
+            $period_end = (string) ( $subscription['current_period_end'] ?? '' );
+
+            if ( '' === $period_end ) {
+                continue;
+            }
+
+            $period_end_timestamp = strtotime( $period_end );
+
+            if ( ! $period_end_timestamp || $period_end_timestamp <= $now ) {
+                continue;
+            }
+
+            $days_remaining = (int) ceil( ( $period_end_timestamp - $now ) / DAY_IN_SECONDS );
+
+            if ( $days_remaining < 1 || $days_remaining > $days_before ) {
+                continue;
+            }
+
+            $metadata      = is_array( $subscription['metadata'] ?? null ) ? $subscription['metadata'] : [];
+            $reminder_token = md5( $period_end . '|' . $days_before );
+
+            if ( (string) ( $metadata['renewal_reminder_sent_for'] ?? '' ) === $reminder_token ) {
+                continue;
+            }
+
+            $plan = $plans_table->find( (int) ( $subscription['plan_id'] ?? 0 ) );
+
+            $sent = $this->send_template(
+                'subscription_renewal_reminder',
+                (int) ( $subscription['user_id'] ?? 0 ),
+                [
+                    'subscription_id'   => (int) ( $subscription['id'] ?? 0 ),
+                    'plan_id'           => (int) ( $subscription['plan_id'] ?? 0 ),
+                    'plan_name'         => (string) ( $plan['name'] ?? __( 'Your Plan', 'subscriptionpro' ) ),
+                    'amount'            => number_format_i18n( (float) ( $subscription['amount'] ?? $plan['price'] ?? 0 ), 2 ),
+                    'currency'          => (string) ( $subscription['currency'] ?? $plan['currency'] ?? 'USD' ),
+                    'next_billing_date' => gmdate( 'Y-m-d', $period_end_timestamp ),
+                ],
+                [
+                    'ignore_preferences' => true,
+                ]
+            );
+
+            if ( ! $sent ) {
+                continue;
+            }
+
+            $metadata['renewal_reminder_sent_for'] = $reminder_token;
+            $metadata['renewal_reminder_sent_at']  = current_time( 'mysql' );
+
+            $subscriptions_table->update(
+                (int) $subscription['id'],
+                [
+                    'metadata'   => $metadata,
+                    'updated_at' => current_time( 'mysql' ),
+                ]
+            );
         }
     }
 
@@ -532,7 +609,7 @@ class EmailNotificationsModule extends AbstractModule {
             'dunning_retry_2'         => 'dunning_reminder_2',
             'dunning_retry_3'         => 'dunning_reminder_3',
             'subscription_failed_final' => 'dunning_final',
-            default                   => $template_key,
+            default                   => $template_key
         };
     }
 
@@ -593,6 +670,7 @@ class EmailNotificationsModule extends AbstractModule {
             'email_reply_to_email' => [ 'type' => 'email', 'default' => self::get_default_reply_to_email() ],
             'email_queue_method'   => [ 'type' => 'select', 'default' => 'direct', 'options' => [ 'direct', 'queue' ] ],
             'email_queue_batch_size' => [ 'type' => 'int', 'default' => 25 ],
+            'email_renewal_reminder_days' => [ 'type' => 'int', 'default' => 3 ],
         ];
     }
 

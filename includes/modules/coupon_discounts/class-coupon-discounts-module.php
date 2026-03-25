@@ -238,7 +238,11 @@ class CouponDiscountsModule extends AbstractModule {
             $coupon_code,
             (int) ( $subscription['user_id'] ?? 0 ),
             (int) ( $subscription['plan_id'] ?? 0 ),
-            $amount
+            $amount,
+            [
+                'existing_discount_id' => (int) ( $subscription['discount_id'] ?? 0 ),
+                'existing_coupon_id'   => $coupon_id,
+            ]
         );
     }
 }

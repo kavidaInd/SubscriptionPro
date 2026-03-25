@@ -1,0 +1,13 @@
+{
+  "id": "payment_gateways",
+  "name": "Payment Gateways",
+  "description": "Unified management workspace for all payment providers used by SubscriptionPro billing.",
+  "class": "SubscriptionPro\\modules\\payment_gateways\\PaymentGatewaysModule",
+  "priority": 18,
+  "type": "feature",
+  "enabled": true,
+  "icon": "fa-solid fa-credit-card",
+  "removable": false,
+  "license_required": "free",
+  "activation_dep": "billing_core"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "gateway_mollie",
+  "name": "Mollie Gateway",
+  "description": "Native Mollie subscription integration for SubscriptionPro recurring billing.",
+  "class": "SubscriptionPro\\modules\\gateway_mollie\\MollieGatewayModule",
+  "priority": 60,
+  "type": "feature",
+  "enabled": true,
+  "icon": "fa-solid fa-credit-card",
+  "hidden": true,
+  "removable": false,
+  "license_required": "free",
+  "activation_dep": "billing_core"
+}

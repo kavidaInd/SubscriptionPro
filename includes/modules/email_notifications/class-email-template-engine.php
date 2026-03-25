@@ -196,6 +196,21 @@ class EmailTemplateEngine {
             '#0f766e'
         );
 
+        $templates['subscription_renewal_reminder'] = $this->compose_template(
+            'subscription_renewal_reminder',
+            __( 'Subscription Renewal Reminder', 'subscriptionpro' ),
+            __( 'Your {{plan_name}} subscription renews on {{next_billing_date}}', 'subscriptionpro' ),
+            __( 'Upcoming renewal reminder', 'subscriptionpro' ),
+            [
+                __( 'Hi {{subscriber_name}}, this is a reminder that your {{plan_name}} subscription is scheduled to renew soon.', 'subscriptionpro' ),
+                __( 'Your next billing date is {{next_billing_date}} and the expected renewal amount is {{currency}} {{amount}}.', 'subscriptionpro' ),
+                __( 'If you want to review billing details, switch plans, or cancel before renewal, please visit your account dashboard.', 'subscriptionpro' ),
+            ],
+            __( 'Manage Subscription', 'subscriptionpro' ),
+            '{{dashboard_url}}',
+            '#2563eb'
+        );
+
         $templates['subscription_cancelled'] = $this->compose_template(
             'subscription_cancelled',
             __( 'Subscription Cancelled', 'subscriptionpro' ),

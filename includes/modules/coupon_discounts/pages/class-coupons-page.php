@@ -52,6 +52,8 @@ class CouponsPage extends BasePage {
                     'free_trial_days'  => 0,
                     'free_months'      => 0,
                     'setup_fee_waiver' => false,
+                    'first_purchase_only' => false,
+                    'allow_stacking'      => false,
                 ],
             ];
         }
@@ -125,6 +127,8 @@ class CouponsPage extends BasePage {
                                                 [ 'type' => 'number', 'name' => 'free_trial_days', 'label' => __( 'Free Trial Days', 'subscriptionpro' ), 'value' => (int) ( $selected_coupon['metadata']['free_trial_days'] ?? 0 ), 'min' => 0, 'step' => 1 ],
                                                 [ 'type' => 'number', 'name' => 'free_months', 'label' => __( 'Free Months', 'subscriptionpro' ), 'value' => (int) ( $selected_coupon['metadata']['free_months'] ?? 0 ), 'min' => 0, 'step' => 1 ],
                                                 [ 'type' => 'toggle', 'name' => 'setup_fee_waiver', 'label' => __( 'Setup Fee Waiver', 'subscriptionpro' ), 'value' => ! empty( $selected_coupon['metadata']['setup_fee_waiver'] ) ],
+                                                [ 'type' => 'toggle', 'name' => 'first_purchase_only', 'label' => __( 'First Purchase Only', 'subscriptionpro' ), 'value' => ! empty( $selected_coupon['metadata']['first_purchase_only'] ), 'description' => __( 'Only allow this coupon when the customer has no previous paid invoices.', 'subscriptionpro' ) ],
+                                                [ 'type' => 'toggle', 'name' => 'allow_stacking', 'label' => __( 'Allow Stacking', 'subscriptionpro' ), 'value' => ! empty( $selected_coupon['metadata']['allow_stacking'] ), 'description' => __( 'Allow this coupon to be combined with an existing subscription-level discount.', 'subscriptionpro' ) ],
                                                 [ 'type' => 'toggle', 'name' => 'is_active', 'label' => __( 'Coupon Active', 'subscriptionpro' ), 'value' => ! empty( $selected_coupon['is_active'] ) ],
                                             ],
                                         ],

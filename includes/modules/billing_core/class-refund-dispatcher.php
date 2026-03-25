@@ -71,7 +71,7 @@ class RefundDispatcher {
                     __( 'Refunds are not supported for the %s gateway yet.', 'subscriptionpro' ),
                     $gateway
                 )
-            ),
+            )
         };
     }
 

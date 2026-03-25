@@ -235,43 +235,90 @@ class BillingEngine {
                 $metadata['last_proration_amount'] = $proration_amount;
 
                 if ( abs( $proration_amount ) > 0.000001 ) {
-                    $invoice_id = $this->invoices->insert(
-                        [
-                            'invoice_number'  => $this->generate_invoice_number(),
-                            'subscription_id' => $subscription_id,
-                            'user_id'         => (int) $subscription['user_id'],
-                            'status'          => $proration_amount > 0 ? 'open' : 'paid',
-                            'type'            => 'proration',
-                            'gateway'         => (string) ( $subscription['gateway'] ?? 'manual' ),
-                            'subtotal'        => $proration_amount,
-                            'tax_amount'      => 0,
-                            'discount_amount' => 0,
-                            'total'           => $proration_amount,
-                            'currency'        => (string) ( $new_plan['currency'] ?? 'USD' ),
-                            'due_at'          => gmdate( 'Y-m-d H:i:s' ),
-                            'notes'           => __( 'Plan change proration invoice.', 'subscriptionpro' ),
-                            'metadata'        => [ 'proration_mode' => $proration_mode ],
-                        ]
-                    );
-
-                    if ( $invoice_id > 0 ) {
-                        $this->invoice_items->insert(
+                    if ( $proration_amount > 0 ) {
+                        $invoice_id = $this->invoices->insert(
                             [
-                                'invoice_id'      => $invoice_id,
+                                'invoice_number'  => $this->generate_invoice_number(),
                                 'subscription_id' => $subscription_id,
-                                'description'     => sprintf(
-                                    /* translators: %s: plan name */
-                                    __( 'Proration for switching to %s', 'subscriptionpro' ),
-                                    (string) ( $new_plan['name'] ?? __( 'new plan', 'subscriptionpro' ) )
-                                ),
-                                'quantity'        => 1,
-                                'unit_amount'     => $proration_amount,
-                                'total_amount'    => $proration_amount,
-                                'item_type'       => 'proration',
-                                'reference_type'  => 'plan',
-                                'reference_id'    => $new_plan_id,
+                                'user_id'         => (int) $subscription['user_id'],
+                                'status'          => 'open',
+                                'type'            => 'proration',
+                                'gateway'         => (string) ( $subscription['gateway'] ?? 'manual' ),
+                                'subtotal'        => $proration_amount,
+                                'tax_amount'      => 0,
+                                'discount_amount' => 0,
+                                'total'           => $proration_amount,
+                                'currency'        => (string) ( $new_plan['currency'] ?? 'USD' ),
+                                'due_at'          => gmdate( 'Y-m-d H:i:s' ),
+                                'notes'           => __( 'Plan change proration invoice.', 'subscriptionpro' ),
+                                'metadata'        => [ 'proration_mode' => $proration_mode ],
                             ]
                         );
+
+                        if ( $invoice_id > 0 ) {
+                            $this->invoice_items->insert(
+                                [
+                                    'invoice_id'      => $invoice_id,
+                                    'subscription_id' => $subscription_id,
+                                    'description'     => sprintf(
+                                        /* translators: %s: plan name */
+                                        __( 'Proration for switching to %s', 'subscriptionpro' ),
+                                        (string) ( $new_plan['name'] ?? __( 'new plan', 'subscriptionpro' ) )
+                                    ),
+                                    'quantity'        => 1,
+                                    'unit_amount'     => $proration_amount,
+                                    'total_amount'    => $proration_amount,
+                                    'item_type'       => 'proration',
+                                    'reference_type'  => 'plan',
+                                    'reference_id'    => $new_plan_id,
+                                ]
+                            );
+                        }
+                    } else {
+                        $credit_amount              = abs( $proration_amount );
+                        $metadata['pending_credit'] = round( (float) ( $metadata['pending_credit'] ?? 0 ) + $credit_amount, 6 );
+                        $invoice_id                 = $this->invoices->insert(
+                            [
+                                'invoice_number'  => $this->generate_invoice_number(),
+                                'subscription_id' => $subscription_id,
+                                'user_id'         => (int) $subscription['user_id'],
+                                'status'          => 'paid',
+                                'type'            => 'credit',
+                                'gateway'         => 'manual',
+                                'subtotal'        => -1 * $credit_amount,
+                                'tax_amount'      => 0,
+                                'discount_amount' => 0,
+                                'total'           => -1 * $credit_amount,
+                                'currency'        => (string) ( $new_plan['currency'] ?? 'USD' ),
+                                'paid_at'         => gmdate( 'Y-m-d H:i:s' ),
+                                'due_at'          => gmdate( 'Y-m-d H:i:s' ),
+                                'notes'           => __( 'Plan change credit generated from downgrade proration.', 'subscriptionpro' ),
+                                'metadata'        => [
+                                    'proration_mode' => $proration_mode,
+                                    'credit_source'  => 'plan_change',
+                                ],
+                            ]
+                        );
+
+                        if ( $invoice_id > 0 ) {
+                            $this->invoice_items->insert(
+                                [
+                                    'invoice_id'      => $invoice_id,
+                                    'subscription_id' => $subscription_id,
+                                    'description'     => sprintf(
+                                        /* translators: %s: plan name */
+                                        __( 'Proration credit for switching to %s', 'subscriptionpro' ),
+                                        (string) ( $new_plan['name'] ?? __( 'new plan', 'subscriptionpro' ) )
+                                    ),
+                                    'quantity'        => 1,
+                                    'unit_amount'     => -1 * $credit_amount,
+                                    'total_amount'    => -1 * $credit_amount,
+                                    'item_type'       => 'credit',
+                                    'reference_type'  => 'plan',
+                                    'reference_id'    => $new_plan_id,
+                                ]
+                            );
+                        }
                     }
                 }
             }
@@ -561,7 +608,7 @@ class BillingEngine {
             'day', 'daily' => gmdate( 'Y-m-d H:i:s', strtotime( '+' . $count . ' days', $base ) ),
             'week', 'weekly' => gmdate( 'Y-m-d H:i:s', strtotime( '+' . $count . ' weeks', $base ) ),
             'year', 'yearly', 'annual' => gmdate( 'Y-m-d H:i:s', strtotime( '+' . $count . ' years', $base ) ),
-            default => gmdate( 'Y-m-d H:i:s', strtotime( '+' . $count . ' months', $base ) ),
+            default => gmdate( 'Y-m-d H:i:s', strtotime( '+' . $count . ' months', $base ) )
         };
     }
 

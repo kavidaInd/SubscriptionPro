@@ -37,6 +37,8 @@ class PricingTableRenderer {
     }
 
     public function render( array $atts ): string {
+        $this->enqueue_assets();
+
         $atts = shortcode_atts(
             [
                 'plans'     => '',
@@ -319,7 +321,7 @@ class PricingTableRenderer {
             'weekly', 'week' => 'week',
             'monthly', 'month' => 'month',
             'annual', 'annually', 'yearly', 'year' => 'year',
-            default => $period,
+            default => $period
         };
     }
 
@@ -329,7 +331,7 @@ class PricingTableRenderer {
             'week' => 2,
             'month' => 3,
             'year' => 4,
-            default => 99,
+            default => 99
         };
     }
 
@@ -491,6 +493,40 @@ class PricingTableRenderer {
         }
 
         return __( 'Get Started', 'subscriptionpro' );
+    }
+
+    private function enqueue_assets(): void {
+        if ( is_admin() ) {
+            return;
+        }
+
+        $module_url = plugin_dir_url( __FILE__ );
+
+        wp_enqueue_style(
+            'subscriptionpro-pricing-table',
+            $module_url . 'assets/pricing-table.css',
+            [],
+            SUBSCRIPTIONPRO_VERSION
+        );
+
+        wp_enqueue_script(
+            'subscriptionpro-pricing-table',
+            $module_url . 'assets/pricing-table.js',
+            [],
+            SUBSCRIPTIONPRO_VERSION,
+            true
+        );
+
+        wp_localize_script(
+            'subscriptionpro-pricing-table',
+            'subscriptionproPricingTable',
+            [
+                'currency' => (string) $this->plugin->settings->get_option( 'billing_currency', 'USD' ),
+                'strings'  => [
+                    'per' => __( 'per', 'subscriptionpro' ),
+                ],
+            ]
+        );
     }
 
     private function get_currency_symbol( string $currency ): string {

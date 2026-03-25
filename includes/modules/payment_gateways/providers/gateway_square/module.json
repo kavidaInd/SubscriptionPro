@@ -1,0 +1,16 @@
+{
+  "id": "gateway_square",
+  "name": "Square Gateway",
+  "description": "Internal Square payment provider for the centralized Payment Gateways module.",
+  "version": "1.0.0",
+  "author": "OpenAI",
+  "main_class": "SubscriptionPro\\modules\\gateway_square\\SquareGatewayModule",
+  "type": "gateway",
+  "category": "commerce",
+  "priority": 27,
+  "hidden": true,
+  "dependencies": [
+    "billing_core",
+    "payment_gateways"
+  ]
+}

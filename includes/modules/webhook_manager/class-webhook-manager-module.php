@@ -27,6 +27,8 @@ class WebhookManagerModule extends AbstractModule {
 
     private ?WebhookDispatcher $dispatcher = null;
 
+    private ?AutomationCatalogController $automation_catalog = null;
+
     private ?WebhooksPage $webhooks_page = null;
 
     private ?DeliveryLogPage $delivery_log_page = null;
@@ -54,8 +56,13 @@ class WebhookManagerModule extends AbstractModule {
         add_action( 'subscriptionpro_register_admin_pages', [ $this, 'register_admin_pages' ], 240, 1 );
         add_action( 'subscriptionpro_after_enqueue_assets', [ $this, 'enqueue_admin_assets' ] );
         add_action( 'subscriptionpro_dashboard_module_contribute_webhook_manager', [ $this, 'contribute_to_dashboard' ], 10, 3 );
+        add_action( 'rest_api_init', [ $this, 'register_rest_routes' ] );
 
         ( new WebhookManagerAjax( $this->plugin ) )->register();
+    }
+
+    public function register_rest_routes(): void {
+        $this->automation_catalog()->register_routes();
     }
 
     public function handle_scheduled_delivery( int $webhook_id, string $event_type, array $payload ): void {
@@ -138,6 +145,14 @@ class WebhookManagerModule extends AbstractModule {
         }
 
         return $this->dispatcher;
+    }
+
+    public function automation_catalog(): AutomationCatalogController {
+        if ( null === $this->automation_catalog ) {
+            $this->automation_catalog = new AutomationCatalogController( $this->plugin, $this );
+        }
+
+        return $this->automation_catalog;
     }
 
     public function get_supported_events(): array {

@@ -33,10 +33,18 @@ class BillingDashboard extends BasePage {
     }
 
     public function get_scheme( $context ): array {
+        $settings        = $this->settings->get_module_settings( 'billing' );
+        $stripe          = $this->settings->get_module_settings( 'stripe' );
+        $paypal          = $this->settings->get_module_settings( 'paypal' );
+        $paddle          = $this->settings->get_module_settings( 'paddle' );
+        $razorpay        = $this->settings->get_module_settings( 'razorpay' );
+        $mollie          = $this->settings->get_module_settings( 'mollie' );
+        $manual          = $this->settings->get_module_settings( 'manual' );
         $subscriptions   = $this->subscriptions->find_where( [], 500, 0 );
         $recent_invoices = $this->invoices->find_where( [], 12, 0 );
         $all_invoices    = $this->invoices->find_where( [], 300, 0 );
         $all_plans       = $this->plans->find_where( [], 300, 0 );
+        $gateway_rows    = $this->build_gateway_rows( $settings, $stripe, $paypal, $paddle, $razorpay, $mollie, $manual );
 
         $active_count    = 0;
         $trialing_count  = 0;
@@ -162,6 +170,7 @@ class BillingDashboard extends BasePage {
                     $this->create_url_button( __( 'Subscriptions', 'subscriptionpro' ), $this->get_page_url( 'subscriptions' ), 'secondary', 'fa-solid fa-users' ),
                     $this->create_url_button( __( 'Plans', 'subscriptionpro' ), $this->get_page_url( 'plans' ), 'secondary', 'fa-solid fa-cubes-stacked' ),
                     $this->create_url_button( __( 'Invoices', 'subscriptionpro' ), $this->get_page_url( 'invoices' ), 'secondary', 'fa-solid fa-file-invoice-dollar' ),
+                    $this->create_url_button( __( 'Payment Gateways', 'subscriptionpro' ), $this->get_page_url( 'payment-gateways' ), 'secondary', 'fa-solid fa-credit-card' ),
                     $this->create_url_button( __( 'Settings', 'subscriptionpro' ), $this->get_page_url( 'billing-settings' ), 'secondary', 'fa-solid fa-sliders' ),
                 ],
             ],
@@ -232,6 +241,32 @@ class BillingDashboard extends BasePage {
                                             'datasets'   => [ [ 'label' => __( 'Revenue', 'subscriptionpro' ), 'data' => $chart_revenue, 'backgroundColor' => [ '#20a464', '#20a464', '#20a464', '#20a464', '#20a464', '#20a464' ] ] ],
                                         ] ],
                                     ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+                [
+                    'type'  => 'section',
+                    'title' => __( 'Gateway Availability', 'subscriptionpro' ),
+                    'icon'  => 'fa-solid fa-credit-card',
+                    'data'  => [
+                        [
+                            'type'  => 'card',
+                            'title' => __( 'Available Payment Methods', 'subscriptionpro' ),
+                            'icon'  => 'fa-solid fa-list-check',
+                            'data'  => [
+                                [
+                                    'type'       => 'data-table',
+                                    'id'         => 'billing-dashboard-gateway-availability',
+                                    'columns'    => [
+                                        'gateway' => [ 'title' => __( 'Gateway', 'subscriptionpro' ) ],
+                                        'status'  => [ 'title' => __( 'Status', 'subscriptionpro' ) ],
+                                        'notes'   => [ 'title' => __( 'Notes', 'subscriptionpro' ) ],
+                                    ],
+                                    'data'       => $gateway_rows,
+                                    'searchable' => false,
+                                    'pagination' => [ 'enabled' => false ],
                                 ],
                             ],
                         ],
@@ -377,6 +412,64 @@ class BillingDashboard extends BasePage {
             default:
                 return $amount / $count;
         }
+    }
+
+    private function build_gateway_rows( array $settings, array $stripe, array $paypal, array $paddle, array $razorpay, array $mollie, array $manual ): array {
+        return [
+            $this->gateway_row(
+                __( 'Stripe', 'subscriptionpro' ),
+                ! empty( $settings['billing_gateway_stripe_enabled'] ),
+                ! empty( $stripe['stripe_publishable_key'] ) && ! empty( $stripe['stripe_secret_key'] )
+                    ? __( 'Checkout ready with hosted flows.', 'subscriptionpro' )
+                    : __( 'Missing publishable or secret key.', 'subscriptionpro' )
+            ),
+            $this->gateway_row(
+                __( 'PayPal', 'subscriptionpro' ),
+                ! empty( $settings['billing_gateway_paypal_enabled'] ),
+                ! empty( $paypal['paypal_client_id'] ) && ! empty( $paypal['paypal_client_secret'] )
+                    ? __( 'Smart Buttons and subscriptions available.', 'subscriptionpro' )
+                    : __( 'Missing client credentials.', 'subscriptionpro' )
+            ),
+            $this->gateway_row(
+                __( 'Paddle', 'subscriptionpro' ),
+                ! empty( $settings['billing_gateway_paddle_enabled'] ),
+                ! empty( $paddle['paddle_api_key'] ) && ! empty( $paddle['paddle_client_token'] )
+                    ? __( 'Overlay checkout ready.', 'subscriptionpro' )
+                    : __( 'Missing API key or client token.', 'subscriptionpro' )
+            ),
+            $this->gateway_row(
+                __( 'Razorpay', 'subscriptionpro' ),
+                ! empty( $settings['billing_gateway_razorpay_enabled'] ),
+                ! empty( $razorpay['razorpay_key_id'] ) && ! empty( $razorpay['razorpay_key_secret'] )
+                    ? __( 'Checkout and subscriptions ready.', 'subscriptionpro' )
+                    : __( 'Missing key ID or secret.', 'subscriptionpro' )
+            ),
+            $this->gateway_row(
+                __( 'Mollie', 'subscriptionpro' ),
+                ! empty( $settings['billing_gateway_mollie_enabled'] ),
+                ! empty( $mollie['mollie_api_key'] )
+                    ? __( 'Mode detected from API key prefix.', 'subscriptionpro' )
+                    : __( 'Missing Mollie API key.', 'subscriptionpro' )
+            ),
+            $this->gateway_row(
+                __( 'Manual / Offline', 'subscriptionpro' ),
+                ! empty( $settings['billing_gateway_manual_enabled'] ),
+                ! empty( $manual['manual_payment_instructions_html'] )
+                    ? __( 'Instructions configured for offline payment.', 'subscriptionpro' )
+                    : __( 'Add payment instructions for customers.', 'subscriptionpro' )
+            ),
+        ];
+    }
+
+    private function gateway_row( string $name, bool $enabled, string $notes ): array {
+        return [
+            'gateway' => esc_html( $name ),
+            'status'  => [
+                'content' => esc_html( $enabled ? __( 'Enabled', 'subscriptionpro' ) : __( 'Disabled', 'subscriptionpro' ) ),
+                'class'   => $enabled ? 'success' : 'secondary',
+            ],
+            'notes'   => esc_html( $notes ),
+        ];
     }
 
     private function status_class( string $status ): string {

@@ -1,0 +1,16 @@
+{
+  "id": "gateway_alipay",
+  "name": "Alipay Gateway",
+  "description": "Internal Alipay payment provider for the centralized Payment Gateways module.",
+  "version": "1.0.0",
+  "author": "OpenAI",
+  "main_class": "SubscriptionPro\\modules\\gateway_alipay\\AlipayGatewayModule",
+  "type": "gateway",
+  "category": "commerce",
+  "priority": 26,
+  "hidden": true,
+  "dependencies": [
+    "billing_core",
+    "payment_gateways"
+  ]
+}

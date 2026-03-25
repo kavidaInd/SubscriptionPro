@@ -117,6 +117,57 @@ class AccessRuleEvaluator {
         );
     }
 
+    public function get_drip_unlock_details( int $content_id, string $content_type, int $user_id ): ?array {
+        if ( $user_id <= 0 ) {
+            return null;
+        }
+
+        $rules                = $this->get_matching_rules( $content_id, $content_type );
+        $active_subscriptions = $this->get_user_active_subscriptions( $user_id );
+
+        if ( empty( $rules ) || empty( $active_subscriptions ) ) {
+            return null;
+        }
+
+        foreach ( $rules as $rule ) {
+            $metadata        = is_array( $rule['metadata'] ?? null ) ? $rule['metadata'] : [];
+            $drip_delay_days = isset( $metadata['drip_delay_days'] ) ? max( 0, (int) $metadata['drip_delay_days'] ) : 0;
+            $required_plan_ids = array_values( array_filter( array_map( 'absint', (array) ( $rule['plan_ids'] ?? [] ) ) ) );
+
+            if ( $drip_delay_days <= 0 || empty( $required_plan_ids ) ) {
+                continue;
+            }
+
+            foreach ( $active_subscriptions as $subscription ) {
+                if ( ! in_array( (int) ( $subscription['plan_id'] ?? 0 ), $required_plan_ids, true ) ) {
+                    continue;
+                }
+
+                $anchor = $this->get_subscription_access_anchor( $subscription );
+
+                if ( ! $anchor ) {
+                    continue;
+                }
+
+                $unlock_at = strtotime( '+' . $drip_delay_days . ' days', $anchor );
+
+                if ( ! $unlock_at || $unlock_at <= time() ) {
+                    continue;
+                }
+
+                return [
+                    'unlock_at'         => gmdate( 'Y-m-d H:i:s', $unlock_at ),
+                    'seconds_remaining' => max( 0, $unlock_at - time() ),
+                    'days_remaining'    => (int) ceil( max( 0, $unlock_at - time() ) / DAY_IN_SECONDS ),
+                    'rule'              => $rule,
+                    'subscription'      => $subscription,
+                ];
+            }
+        }
+
+        return null;
+    }
+
     private function get_user_active_subscriptions( int $user_id ): array {
         if ( $user_id <= 0 ) {
             return [];
