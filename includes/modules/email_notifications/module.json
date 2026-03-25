@@ -1,0 +1,23 @@
+{
+  "id": "email_notifications",
+  "name": "Email Notifications",
+  "description": "Template-driven transactional email delivery, logging, preferences, and queue handling for SubscriptionPro.",
+  "version": "1.0.0",
+  "class": "SubscriptionPro\\modules\\email_notifications\\EmailNotificationsModule",
+  "priority": 40,
+  "dependencies": [
+    "billing_core"
+  ],
+  "group": "Communication",
+  "icon": "fa-solid fa-envelope-open-text",
+  "built_in": true,
+  "autoload": true,
+  "assets": {
+    "admin_css": [
+      "assets/css/email-admin.css"
+    ],
+    "admin_js": [
+      "assets/js/email-admin.js"
+    ]
+  }
+}

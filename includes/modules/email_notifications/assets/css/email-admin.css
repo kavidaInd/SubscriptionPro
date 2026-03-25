@@ -1,0 +1,29 @@
+.subscriptionpro-email-admin .subscriptionpro-stat-card-value {
+    word-break: break-word;
+}
+
+.subscriptionpro-email-admin .button + .button {
+    margin-left: 8px;
+}
+
+.subscriptionpro-email-admin .subscriptionpro-email-log-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: end;
+}
+
+.subscriptionpro-email-admin .subscriptionpro-email-log-filter label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 180px;
+}
+
+.subscriptionpro-email-admin .subscriptionpro-data-table td {
+    vertical-align: top;
+}
+
+.subscriptionpro-email-admin .subscriptionpro-data-table td .button {
+    white-space: nowrap;
+}

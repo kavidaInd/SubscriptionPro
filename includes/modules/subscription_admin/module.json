@@ -1,0 +1,23 @@
+{
+  "id": "subscription_admin",
+  "name": "Subscription Admin",
+  "description": "Administrative power tools for manual subscription creation, credits, CSV imports, and audit logging.",
+  "version": "1.0.0",
+  "author": "Vikas Bhardwaj",
+  "category": "commerce",
+  "type": "feature",
+  "icon": "fa-solid fa-user-gear",
+  "builtin": true,
+  "autoload": true,
+  "priority": 260,
+  "class": "SubscriptionPro\\modules\\subscription_admin\\SubscriptionAdminModule",
+  "dependencies": ["billing_core"],
+  "requires": {
+    "php": "8.0",
+    "wordpress": "6.2"
+  },
+  "assets": {
+    "admin_css": ["assets/css/subscription-admin.css"],
+    "admin_js": ["assets/js/subscription-admin.js"]
+  }
+}

@@ -1,0 +1,25 @@
+.subscriptionpro-tax-admin .subscriptionpro-stat-card-value {
+    word-break: break-word;
+}
+
+.subscriptionpro-tax-admin .button + .button {
+    margin-left: 8px;
+}
+
+.subscriptionpro-tax-admin .subscriptionpro-tax-report-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: end;
+}
+
+.subscriptionpro-tax-admin .subscriptionpro-tax-report-filter label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 180px;
+}
+
+.subscriptionpro-tax-admin .subscriptionpro-data-table td .button {
+    white-space: nowrap;
+}

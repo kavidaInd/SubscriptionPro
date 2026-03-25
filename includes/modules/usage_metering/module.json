@@ -1,0 +1,29 @@
+{
+  "id": "usage_metering",
+  "name": "Usage Metering",
+  "description": "Track metered usage, define per-plan limits, bill overages on renewal, and expose a license-authenticated usage API.",
+  "version": "1.0.0",
+  "author": "Vikas Bhardwaj",
+  "category": "commerce",
+  "type": "feature",
+  "icon": "fa-solid fa-gauge-high",
+  "builtin": true,
+  "autoload": true,
+  "priority": 210,
+  "class": "SubscriptionPro\\modules\\usage_metering\\UsageMeteringModule",
+  "dependencies": [
+    "billing_core"
+  ],
+  "requires": {
+    "php": "8.0",
+    "wordpress": "6.2"
+  },
+  "assets": {
+    "admin_css": [
+      "assets/css/usage-metering-admin.css"
+    ],
+    "admin_js": [
+      "assets/js/usage-metering-admin.js"
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "tax_engine",
+  "name": "Tax Engine",
+  "description": "Calculates taxes, manages tax rates, validates VAT IDs, and produces tax reports for SubscriptionPro billing.",
+  "version": "1.0.0",
+  "class": "SubscriptionPro\\modules\\tax_engine\\TaxEngineModule",
+  "priority": 35,
+  "dependencies": [
+    "billing_core"
+  ],
+  "group": "Commerce",
+  "icon": "fa-solid fa-calculator",
+  "built_in": true,
+  "autoload": true,
+  "assets": {
+    "admin_css": [
+      "assets/css/tax-admin.css"
+    ],
+    "admin_js": [
+      "assets/js/tax-admin.js"
+    ]
+  }
+}

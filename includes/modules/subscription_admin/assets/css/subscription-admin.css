@@ -1,0 +1,68 @@
+.subscriptionpro-subscription-admin .subscriptionpro-user-search-results {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.subscriptionpro-subscription-admin .subscriptionpro-inline-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.subscriptionpro-subscription-admin .subscriptionpro-block-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.subscriptionpro-subscription-admin .subscriptionpro-inline-feedback {
+    margin-top: 10px;
+    color: #166534;
+    font-weight: 600;
+}
+
+.subscriptionpro-subscription-admin .subscriptionpro-import-wizard {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.subscriptionpro-subscription-admin .subscriptionpro-import-map-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) minmax(240px, 1fr);
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.subscriptionpro-subscription-admin .subscriptionpro-import-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.subscriptionpro-subscription-admin .subscriptionpro-import-progress__bar {
+    width: 100%;
+    height: 12px;
+    border-radius: 999px;
+    background: #dbe7f8;
+    overflow: hidden;
+}
+
+.subscriptionpro-subscription-admin .subscriptionpro-import-progress__bar span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, #1f7ae0, #20a464);
+    transition: width 0.3s ease;
+}
+
+@media (max-width: 782px) {
+    .subscriptionpro-subscription-admin .subscriptionpro-inline-fields,
+    .subscriptionpro-subscription-admin .subscriptionpro-import-map-row {
+        grid-template-columns: 1fr;
+    }
+}

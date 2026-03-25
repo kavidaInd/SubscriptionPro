@@ -1,0 +1,73 @@
+.subscriptionpro-content-access-admin .subscriptionpro-content-search-helper {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.subscriptionpro-content-access-admin .subscriptionpro-content-search-helper__toolbar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.subscriptionpro-content-access-admin .subscriptionpro-content-search-helper__toolbar input {
+    min-width: 280px;
+}
+
+.subscriptionpro-content-access-admin .subscriptionpro-content-search-helper__results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.subscriptionpro-content-access-admin .subscriptionpro-content-access-search-result {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 14px;
+    background: #fff;
+    cursor: pointer;
+    text-align: left;
+}
+
+.subscriptionpro-content-access-admin .subscriptionpro-content-access-search-result span {
+    color: #64748b;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.subscriptionpro-content-access-admin .subscriptionpro-content-access-search-empty,
+.subscriptionpro-content-access-admin .subscriptionpro-content-access-preview-frame {
+    padding: 18px;
+    border: 1px dashed rgba(15, 23, 42, 0.12);
+    border-radius: 14px;
+    background: #f8fbff;
+}
+
+.subscriptionpro-content-access-admin .subscriptionpro-content-access-preview-tools {
+    margin-bottom: 14px;
+}
+
+.subscriptionpro-content-access-admin .subscriptionpro-content-access-wrap,
+.subscriptionpro-content-access-admin .subscriptionpro-content-access-message {
+    max-width: 720px;
+}
+
+.subscriptionpro-content-access-admin .subscriptionpro-content-access-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+}

@@ -1,0 +1,29 @@
+{
+  "id": "plan_pricing_page",
+  "name": "Plan Pricing Page",
+  "description": "Frontend pricing table shortcode with interval toggles, featured plans, checkout handoff, and admin publishing guidance.",
+  "version": "1.0.0",
+  "author": "Vikas Bhardwaj",
+  "category": "commerce",
+  "type": "feature",
+  "icon": "fa-solid fa-table-cells-large",
+  "builtin": true,
+  "autoload": true,
+  "priority": 200,
+  "class": "SubscriptionPro\\modules\\plan_pricing_page\\PlanPricingPageModule",
+  "dependencies": [
+    "billing_core"
+  ],
+  "requires": {
+    "php": "8.0",
+    "wordpress": "6.2"
+  },
+  "assets": {
+    "frontend_css": [
+      "assets/pricing-table.css"
+    ],
+    "frontend_js": [
+      "assets/pricing-table.js"
+    ]
+  }
+}

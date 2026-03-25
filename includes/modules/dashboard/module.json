@@ -1,0 +1,11 @@
+{
+  "id": "dashboard",
+  "name": "Dashboard",
+  "description": "Framework overview and module management.",
+  "class": "SubscriptionPro\\modules\\dashboard\\DashboardModule",
+  "priority": 2,
+  "type": "core",
+  "icon": "dashicons-admin-generic",
+  "removable": false,
+  "license_required": "free"
+}

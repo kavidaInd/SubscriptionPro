@@ -1,0 +1,30 @@
+{
+  "id": "subscriber_dashboard",
+  "name": "Subscriber Dashboard",
+  "description": "Customer-facing account dashboard for subscriptions, invoices, licenses, payment methods, and billing portal access.",
+  "version": "1.0.0",
+  "author": "Vikas Bhardwaj",
+  "category": "commerce",
+  "type": "feature",
+  "icon": "fa-solid fa-id-card",
+  "builtin": true,
+  "autoload": true,
+  "priority": 150,
+  "class": "SubscriptionPro\\modules\\subscriber_dashboard\\SubscriberDashboardModule",
+  "dependencies": [
+    "billing_core",
+    "license_manager"
+  ],
+  "requires": {
+    "php": "8.0",
+    "wordpress": "6.2"
+  },
+  "assets": {
+    "frontend_css": [
+      "assets/css/subscriber-dashboard.css"
+    ],
+    "frontend_js": [
+      "assets/js/subscriber-dashboard.js"
+    ]
+  }
+}

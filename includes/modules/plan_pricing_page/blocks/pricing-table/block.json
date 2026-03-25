@@ -1,0 +1,41 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "subscriptionpro/pricing-table",
+  "version": "1.0.0",
+  "title": "SubscriptionPro Pricing Table",
+  "category": "widgets",
+  "icon": "table-col-after",
+  "description": "Render the SubscriptionPro pricing table with plan filtering, billing toggles, and featured plan highlighting.",
+  "textdomain": "subscriptionpro",
+  "attributes": {
+    "plans": {
+      "type": "array",
+      "default": []
+    },
+    "plansCsv": {
+      "type": "string",
+      "default": ""
+    },
+    "billing": {
+      "type": "array",
+      "default": []
+    },
+    "billingCsv": {
+      "type": "string",
+      "default": ""
+    },
+    "highlight": {
+      "type": "string",
+      "default": ""
+    },
+    "columns": {
+      "type": "number",
+      "default": 3
+    }
+  },
+  "supports": {
+    "html": false
+  },
+  "render": "file:./index.php"
+}

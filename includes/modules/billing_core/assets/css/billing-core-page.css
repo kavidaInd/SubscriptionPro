@@ -1,0 +1,236 @@
+.subscriptionpro-billing-admin {
+    --subscriptionpro-active: #20a464;
+    --subscriptionpro-cancelled: #d63638;
+    --subscriptionpro-paused: #dba617;
+    --subscriptionpro-trialing: #2271b1;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-page-title-main {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 12px;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-page-title-text {
+    min-width: 0;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-page-title h1 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-tabs-vertical {
+    align-items: stretch;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-tabs-vertical .subscriptionpro-tab-nav {
+    flex: 0 0 220px;
+    min-width: 220px;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-tabs-vertical .subscriptionpro-tab-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    padding: 24px;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-tabs-vertical .subscriptionpro-tab-pane,
+.subscriptionpro-billing-admin .subscriptionpro-tabs-vertical .subscriptionpro-tab-pane.subscriptionpro-tab-active {
+    width: 100%;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-tabs-vertical .subscriptionpro-tab-pane > .subscriptionpro-component,
+.subscriptionpro-billing-admin .subscriptionpro-tabs-vertical .subscriptionpro-tab-pane > .subscriptionpro-section,
+.subscriptionpro-billing-admin .subscriptionpro-tabs-vertical .subscriptionpro-tab-pane > .subscriptionpro-container,
+.subscriptionpro-billing-admin .subscriptionpro-tabs-vertical .subscriptionpro-tab-pane > .subscriptionpro-card {
+    width: 100%;
+    max-width: none;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-tabs-vertical .subscriptionpro-section,
+.subscriptionpro-billing-admin .subscriptionpro-tabs-vertical .subscriptionpro-card {
+    width: 100%;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-tabs-vertical .subscriptionpro-card-body,
+.subscriptionpro-billing-admin .subscriptionpro-tabs-vertical .subscriptionpro-field-input-column,
+.subscriptionpro-billing-admin .subscriptionpro-tabs-vertical .subscriptionpro-field-input-column .subscriptionpro-field {
+    min-width: 0;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-billing-recovery-card .subscriptionpro-field-input-column .subscriptionpro-field,
+.subscriptionpro-billing-admin .subscriptionpro-billing-recovery-card .subscriptionpro-field-input-column .subscriptionpro-number-input-wrapper {
+    width: 100%;
+    max-width: 100%;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-billing-recovery-card .subscriptionpro-two-column {
+    grid-template-columns: 220px minmax(0, 1fr);
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-billing-recovery-card .subscriptionpro-two-column .subscriptionpro-toggle {
+    width: auto;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-plan-sort-table .subscriptionpro-plan-drag {
+    cursor: move;
+    font-size: 20px;
+    width: 48px;
+    text-align: center;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-library-card .subscriptionpro-data-table-wrapper,
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-library-card .subscriptionpro-data-table,
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-library-card table {
+    width: 100%;
+}
+
+.subscriptionpro-billing-admin #subscriptionpro-billing-plan-library table {
+    table-layout: auto;
+}
+
+.subscriptionpro-billing-admin #subscriptionpro-billing-plan-library th,
+.subscriptionpro-billing-admin #subscriptionpro-billing-plan-library td {
+    white-space: normal;
+    vertical-align: top;
+}
+
+.subscriptionpro-billing-admin #subscriptionpro-billing-plan-library th:nth-child(1),
+.subscriptionpro-billing-admin #subscriptionpro-billing-plan-library td:nth-child(1) {
+    min-width: 260px;
+}
+
+.subscriptionpro-billing-admin #subscriptionpro-billing-plan-library th:nth-child(2),
+.subscriptionpro-billing-admin #subscriptionpro-billing-plan-library td:nth-child(2) {
+    min-width: 180px;
+}
+
+.subscriptionpro-billing-admin #subscriptionpro-billing-plan-library th:nth-child(3),
+.subscriptionpro-billing-admin #subscriptionpro-billing-plan-library td:nth-child(3) {
+    min-width: 120px;
+}
+
+.subscriptionpro-billing-admin #subscriptionpro-billing-plan-library th:nth-child(5),
+.subscriptionpro-billing-admin #subscriptionpro-billing-plan-library td:nth-child(5) {
+    min-width: 220px;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-name {
+    line-height: 1.45;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-name small,
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-price .subscriptionpro-meta,
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-price small {
+    display: block;
+    margin-top: 4px;
+    color: #5f6c80;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-editor-card .subscriptionpro-card-body,
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-notes-card .subscriptionpro-card-body {
+    gap: 18px;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-editor-card .subscriptionpro-grid,
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-editor-card .subscriptionpro-field,
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-editor-card .subscriptionpro-field-input-column,
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-editor-card .subscriptionpro-field input,
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-editor-card .subscriptionpro-field textarea,
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-editor-card .subscriptionpro-field select {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-editor-card .subscriptionpro-number-input-wrapper {
+    width: 100%;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-pricing-grid {
+    margin-top: 4px;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-billing-plan-notes-card {
+    position: sticky;
+    top: 24px;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-status-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-status-badge.status-active,
+.subscriptionpro-billing-admin .subscriptionpro-status-badge.status-paid {
+    background: var(--subscriptionpro-active);
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-status-badge.status-cancelled,
+.subscriptionpro-billing-admin .subscriptionpro-status-badge.status-refunded,
+.subscriptionpro-billing-admin .subscriptionpro-status-badge.status-void {
+    background: var(--subscriptionpro-cancelled);
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-status-badge.status-paused,
+.subscriptionpro-billing-admin .subscriptionpro-status-badge.status-open,
+.subscriptionpro-billing-admin .subscriptionpro-status-badge.status-past_due {
+    background: var(--subscriptionpro-paused);
+}
+
+.subscriptionpro-billing-admin .subscriptionpro-status-badge.status-trialing,
+.subscriptionpro-billing-admin .subscriptionpro-status-badge.status-draft {
+    background: var(--subscriptionpro-trialing);
+}
+
+@media (max-width: 782px) {
+    .subscriptionpro-billing-admin .subscriptionpro-page-title-main {
+        flex-wrap: nowrap;
+    }
+
+    .subscriptionpro-billing-admin .subscriptionpro-page-title h1 {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: unset;
+    }
+
+    .subscriptionpro-billing-admin .subscriptionpro-tabs-vertical .subscriptionpro-tab-nav {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    .subscriptionpro-billing-admin .subscriptionpro-tabs-vertical .subscriptionpro-tab-content {
+        padding: 16px;
+    }
+
+    .subscriptionpro-billing-admin .subscriptionpro-billing-recovery-card .subscriptionpro-two-column {
+        grid-template-columns: 1fr;
+    }
+
+    .subscriptionpro-billing-admin #subscriptionpro-billing-plan-library th,
+    .subscriptionpro-billing-admin #subscriptionpro-billing-plan-library td {
+        min-width: 140px !important;
+        white-space: nowrap;
+    }
+
+    .subscriptionpro-billing-admin .subscriptionpro-billing-plan-notes-card {
+        position: static;
+    }
+
+    .subscriptionpro-billing-admin .widefat,
+    .subscriptionpro-billing-admin .wp-list-table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+}

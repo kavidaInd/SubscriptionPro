@@ -1,0 +1,21 @@
+{
+  "id": "coupon_discounts",
+  "name": "Coupon Discounts",
+  "description": "Create promotional coupons, validate them during checkout, and apply discounts or special usage flags to invoices and subscriptions.",
+  "version": "1.0.0",
+  "class": "SubscriptionPro\\modules\\coupon_discounts\\CouponDiscountsModule",
+  "priority": 140,
+  "dependencies": [
+    "billing_core"
+  ],
+  "icon": "fa-solid fa-ticket",
+  "built_in": true,
+  "assets": {
+    "css": [
+      "assets/css/coupon-admin.css"
+    ],
+    "js": [
+      "assets/js/coupon-admin.js"
+    ]
+  }
+}

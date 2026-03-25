@@ -1,0 +1,11 @@
+{
+  "id": "upgrade_manager",
+  "name": "License Center",
+  "description": "Central license dashboard and subscription management for the cloned framework.",
+  "class": "SubscriptionPro\\modules\\upgrade_manager\\UpgradeManagerModule",
+  "priority": 100,
+  "type": "feature",
+  "icon": "dashicons-awards",
+  "removable": false,
+  "license_required": "free"
+}

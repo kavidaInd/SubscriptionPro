@@ -1,0 +1,11 @@
+{
+  "id": "onboarding",
+  "name": "Onboarding Wizard",
+  "description": "Step-by-step framework setup wizard: site profile, module selection, defaults, and local license activation.",
+  "class": "SubscriptionPro\\modules\\onboarding\\OnboardingModule",
+  "priority": 1,
+  "type": "core",
+  "icon": "dashicons-welcome-learn-more",
+  "removable": false,
+  "license_required": "free"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "affiliate_system",
+  "name": "Affiliate System",
+  "description": "Track referrals, clicks, commissions, payouts, and affiliate portal activity for subscription purchases.",
+  "version": "1.0.0",
+  "class": "SubscriptionPro\\modules\\affiliate_system\\AffiliateSystemModule",
+  "priority": 125,
+  "dependencies": [
+    "billing_core"
+  ],
+  "icon": "fa-solid fa-handshake-angle",
+  "built_in": true,
+  "assets": {
+    "css": [
+      "assets/css/affiliate-admin.css",
+      "assets/css/affiliate-portal.css"
+    ],
+    "js": [
+      "assets/js/affiliate-admin.js",
+      "assets/js/affiliate-portal.js"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+.subscriptionpro-affiliate-admin .subscriptionpro-stat-card-value {
+    word-break: break-word;
+}
+
+.subscriptionpro-affiliate-admin .button + .button {
+    margin-left: 8px;
+}

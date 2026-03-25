@@ -1,0 +1,13 @@
+{
+  "id": "gateway_stripe",
+  "name": "Stripe Gateway",
+  "description": "Native Stripe subscription gateway integration for SubscriptionPro billing.",
+  "class": "SubscriptionPro\\modules\\gateway_stripe\\StripeGatewayModule",
+  "priority": 20,
+  "type": "feature",
+  "enabled": true,
+  "icon": "fa-solid fa-credit-card",
+  "removable": false,
+  "license_required": "free",
+  "activation_dep": "billing_core"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "reports_analytics",
+  "name": "Reports & Analytics",
+  "description": "Recurring revenue analytics, cohort retention, forecasting, and operational reports for subscriptions and billing.",
+  "version": "1.0.0",
+  "author": "Vikas Bhardwaj",
+  "category": "commerce",
+  "type": "feature",
+  "icon": "fa-solid fa-chart-line",
+  "builtin": true,
+  "autoload": true,
+  "priority": 220,
+  "class": "SubscriptionPro\\modules\\reports_analytics\\ReportsAnalyticsModule",
+  "dependencies": [
+    "billing_core"
+  ],
+  "requires": {
+    "php": "8.0",
+    "wordpress": "6.2"
+  },
+  "assets": {
+    "admin_css": [
+      "assets/css/reports-analytics-admin.css"
+    ],
+    "admin_js": [
+      "assets/js/reports-analytics-admin.js"
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "license_manager",
+  "name": "License Manager",
+  "description": "License key generation, activations, validation, and software update delivery for SubscriptionPro products.",
+  "class": "SubscriptionPro\\modules\\license_manager\\LicenseManagerModule",
+  "priority": 100,
+  "type": "feature",
+  "enabled": true,
+  "icon": "fa-solid fa-key",
+  "removable": false,
+  "license_required": "free",
+  "activation_dep": "billing_core"
+}

@@ -1,0 +1,20 @@
+.subscriptionpro-coupon-admin .subscriptionpro-stat-card-value {
+    word-break: break-word;
+}
+
+.subscriptionpro-coupon-admin .button + .button {
+    margin-left: 8px;
+}
+
+.subscriptionpro-coupon-admin .subscriptionpro-data-table td .button {
+    white-space: nowrap;
+}
+
+.subscriptionpro-coupon-admin .subscriptionpro-data-table .subscriptionpro-status-badge {
+    min-width: 92px;
+    justify-content: center;
+}
+
+.subscriptionpro-coupon-admin .subscriptionpro-card .subscriptionpro-form-group-description {
+    max-width: 640px;
+}

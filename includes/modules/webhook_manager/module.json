@@ -1,0 +1,30 @@
+{
+  "id": "webhook_manager",
+  "name": "Webhook Manager",
+  "description": "Outbound webhook subscriptions, signed event delivery, retries, and delivery log management for major platform events.",
+  "version": "1.0.0",
+  "author": "Vikas Bhardwaj",
+  "category": "commerce",
+  "type": "feature",
+  "icon": "fa-solid fa-plug-circle-bolt",
+  "builtin": true,
+  "autoload": true,
+  "priority": 240,
+  "class": "SubscriptionPro\\modules\\webhook_manager\\WebhookManagerModule",
+  "dependencies": [
+    "billing_core",
+    "license_manager"
+  ],
+  "requires": {
+    "php": "8.0",
+    "wordpress": "6.2"
+  },
+  "assets": {
+    "admin_css": [
+      "assets/css/webhook-manager-admin.css"
+    ],
+    "admin_js": [
+      "assets/js/webhook-manager-admin.js"
+    ]
+  }
+}

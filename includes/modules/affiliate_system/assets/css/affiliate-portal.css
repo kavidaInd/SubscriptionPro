@@ -1,0 +1,175 @@
+.subscriptionpro-affiliate-portal {
+    color: #0f172a;
+}
+
+.subscriptionpro-affiliate-portal *,
+.subscriptionpro-affiliate-portal *::before,
+.subscriptionpro-affiliate-portal *::after {
+    box-sizing: border-box;
+}
+
+.subscriptionpro-affiliate-portal__hero,
+.subscriptionpro-affiliate-portal__panel,
+.subscriptionpro-affiliate-portal__empty {
+    padding: 28px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06);
+}
+
+.subscriptionpro-affiliate-portal__eyebrow {
+    display: inline-block;
+    margin-bottom: 10px;
+    color: #0ea5e9;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.subscriptionpro-affiliate-portal__hero h2 {
+    margin: 0;
+    font-size: 2rem;
+}
+
+.subscriptionpro-affiliate-portal__hero p {
+    margin: 10px 0 0;
+    color: #64748b;
+    line-height: 1.7;
+}
+
+.subscriptionpro-affiliate-portal__tabs {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 24px 0;
+}
+
+.subscriptionpro-affiliate-portal__tabs button,
+.subscriptionpro-affiliate-portal__button {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 999px;
+    background: #fff;
+    cursor: pointer;
+    text-decoration: none;
+    color: #0f172a;
+    font-weight: 600;
+}
+
+.subscriptionpro-affiliate-portal__tabs button.is-active,
+.subscriptionpro-affiliate-portal__button {
+    background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+    color: #fff;
+}
+
+.subscriptionpro-affiliate-portal__panel {
+    display: none;
+}
+
+.subscriptionpro-affiliate-portal__panel.is-active {
+    display: block;
+}
+
+.subscriptionpro-affiliate-portal__stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+}
+
+.subscriptionpro-affiliate-portal__stats-grid article {
+    padding: 20px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 18px;
+    background: #f8fbff;
+}
+
+.subscriptionpro-affiliate-portal__stats-grid span {
+    display: block;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.subscriptionpro-affiliate-portal__stats-grid strong {
+    display: block;
+    margin-top: 10px;
+    font-size: 1.45rem;
+}
+
+.subscriptionpro-affiliate-portal__link-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+}
+
+.subscriptionpro-affiliate-portal__link-row input {
+    flex: 1 1 320px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    border-radius: 14px;
+}
+
+.subscriptionpro-affiliate-portal__qr {
+    margin-top: 18px;
+}
+
+.subscriptionpro-affiliate-portal__table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.subscriptionpro-affiliate-portal__table th,
+.subscriptionpro-affiliate-portal__table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    text-align: left;
+}
+
+.subscriptionpro-affiliate-portal__panel-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.subscriptionpro-affiliate-portal__materials ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.subscriptionpro-affiliate-portal__toast-stack {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 9999;
+}
+
+.subscriptionpro-affiliate-portal__toast {
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: #0f172a;
+    color: #fff;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
+}
+
+@media (max-width: 640px) {
+    .subscriptionpro-affiliate-portal__hero,
+    .subscriptionpro-affiliate-portal__panel,
+    .subscriptionpro-affiliate-portal__empty {
+        padding: 20px;
+    }
+
+    .subscriptionpro-affiliate-portal__tabs {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+    }
+}

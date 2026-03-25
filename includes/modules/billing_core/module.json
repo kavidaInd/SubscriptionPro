@@ -1,0 +1,13 @@
+{
+  "id": "billing_core",
+  "name": "Billing Core",
+  "description": "Core subscription billing, invoicing, dunning, and webhook processing.",
+  "class": "SubscriptionPro\\modules\\billing_core\\BillingCoreModule",
+  "schema_class": "SubscriptionPro\\modules\\billing_core\\schema\\BillingCoreSchema",
+  "priority": 10,
+  "type": "core",
+  "enabled": true,
+  "icon": "dashicons-money-alt",
+  "removable": false,
+  "license_required": "free"
+}

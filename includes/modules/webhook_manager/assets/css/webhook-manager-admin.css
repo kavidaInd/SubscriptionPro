@@ -1,0 +1,54 @@
+.subscriptionpro-webhook-manager-admin .subscriptionpro-card {
+    border-color: rgba(19, 62, 121, 0.12);
+}
+
+.subscriptionpro-webhook-manager-admin .subscriptionpro-status-badge.success,
+.subscriptionpro-webhook-manager-admin .subscriptionpro-badge.success {
+    background: rgba(22, 163, 74, 0.12);
+    color: #166534;
+}
+
+.subscriptionpro-webhook-manager-admin .subscriptionpro-status-badge.danger,
+.subscriptionpro-webhook-manager-admin .subscriptionpro-badge.danger {
+    background: rgba(220, 38, 38, 0.12);
+    color: #b91c1c;
+}
+
+.subscriptionpro-webhook-manager-admin .subscriptionpro-status-badge.warning,
+.subscriptionpro-webhook-manager-admin .subscriptionpro-badge.warning {
+    background: rgba(217, 119, 6, 0.12);
+    color: #b45309;
+}
+
+.subscriptionpro-webhook-code-block {
+    margin: 0;
+    padding: 18px;
+    overflow: auto;
+    border-radius: 14px;
+    background: #0f172a;
+    color: #dbeafe;
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.subscriptionpro-webhook-manager-admin .subscriptionpro-data-table td .subscriptionpro-button-group {
+    justify-content: flex-end;
+}
+
+.subscriptionpro-webhook-manager-admin .subscriptionpro-alert-box .subscriptionpro-button-group {
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.subscriptionpro-webhook-manager-admin .subscriptionpro-card .subscriptionpro-card {
+    margin-top: 16px;
+}
+
+@media (max-width: 782px) {
+    .subscriptionpro-webhook-code-block {
+        padding: 14px;
+        font-size: 11px;
+    }
+}

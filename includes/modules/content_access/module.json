@@ -1,0 +1,21 @@
+{
+  "id": "content_access",
+  "name": "Content Access",
+  "description": "Restrict posts, pages, and gated content blocks by active subscription plan with teaser, excerpt, and full-lock modes.",
+  "version": "1.0.0",
+  "class": "SubscriptionPro\\modules\\content_access\\ContentAccessModule",
+  "priority": 120,
+  "dependencies": [
+    "billing_core"
+  ],
+  "icon": "fa-solid fa-lock",
+  "built_in": true,
+  "assets": {
+    "css": [
+      "assets/css/content-access-admin.css"
+    ],
+    "js": [
+      "assets/js/content-access-admin.js"
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "id": "support_tickets",
+  "name": "Support Tickets",
+  "description": "Customer support portal with ticket queues, categories, replies, attachments, and admin workflows.",
+  "version": "1.0.0",
+  "author": "Vikas Bhardwaj",
+  "category": "commerce",
+  "type": "feature",
+  "icon": "fa-solid fa-life-ring",
+  "builtin": true,
+  "autoload": true,
+  "priority": 190,
+  "class": "SubscriptionPro\\modules\\support_tickets\\SupportTicketsModule",
+  "dependencies": [
+    "billing_core",
+    "subscriber_dashboard"
+  ],
+  "requires": {
+    "php": "8.0",
+    "wordpress": "6.2"
+  },
+  "assets": {
+    "admin_css": [
+      "assets/css/support-tickets-admin.css"
+    ],
+    "admin_js": [
+      "assets/js/support-tickets-admin.js"
+    ],
+    "frontend_css": [
+      "assets/css/support-tickets-portal.css"
+    ],
+    "frontend_js": [
+      "assets/js/support-tickets-portal.js"
+    ]
+  }
+}

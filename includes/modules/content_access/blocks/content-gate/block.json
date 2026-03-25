@@ -1,0 +1,35 @@
+{
+  "apiVersion": 2,
+  "name": "subscriptionpro/content-gate",
+  "title": "SubscriptionPro Content Gate",
+  "category": "widgets",
+  "icon": "lock",
+  "description": "Restrict inner content to subscribers on specific plans.",
+  "textdomain": "subscriptionpro",
+  "attributes": {
+    "required_plan_ids": {
+      "type": "array",
+      "default": []
+    },
+    "message_template_id": {
+      "type": "integer",
+      "default": 0
+    },
+    "restriction_type": {
+      "type": "string",
+      "default": "full"
+    },
+    "redirect_url": {
+      "type": "string",
+      "default": ""
+    },
+    "teaser_length": {
+      "type": "integer",
+      "default": 220
+    }
+  },
+  "supports": {
+    "html": false
+  },
+  "render": "file:./index.php"
+}

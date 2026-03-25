@@ -1,0 +1,11 @@
+.subscriptionpro-usage-metering-admin .subscriptionpro-stat-card {
+    min-height: 132px;
+}
+
+.subscriptionpro-usage-metering-admin .subscriptionpro-card .subscriptionpro-data-table {
+    margin-top: 8px;
+}
+
+.subscriptionpro-usage-metering-admin .subscriptionpro-form-field-description {
+    max-width: 680px;
+}

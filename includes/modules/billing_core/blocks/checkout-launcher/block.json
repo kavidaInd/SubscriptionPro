@@ -1,0 +1,30 @@
+{
+  "apiVersion": 2,
+  "name": "subscriptionpro/checkout-launcher",
+  "title": "SubscriptionPro Checkout Launcher",
+  "category": "widgets",
+  "icon": "cart",
+  "description": "Render a ready-to-use subscription checkout selector for one plan.",
+  "textdomain": "subscriptionpro",
+  "attributes": {
+    "planSlug": {
+      "type": "string",
+      "default": ""
+    },
+    "gateway": {
+      "type": "string",
+      "default": "all"
+    },
+    "title": {
+      "type": "string",
+      "default": ""
+    },
+    "showDescription": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "supports": {
+    "html": false
+  }
+}

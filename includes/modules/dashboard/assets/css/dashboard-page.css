@@ -1,0 +1,85 @@
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-operations .subscriptionpro-card,
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-operations .subscriptionpro-card-wrapper {
+    height: 100%;
+}
+
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-operations .subscriptionpro-card-body {
+    padding: 18px 20px 20px;
+}
+
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-operations .subscriptionpro-list {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-operations .subscriptionpro-list-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 0 0 14px;
+    margin: 0;
+    line-height: 1.55;
+    border-bottom: 1px solid var(--ug-border);
+}
+
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-operations .subscriptionpro-list-item:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-operations .subscriptionpro-list-item i,
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-operations .subscriptionpro-list-item .dashicons,
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-operations .subscriptionpro-list-item svg {
+    margin-top: 3px;
+    flex: 0 0 16px;
+}
+
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-operations .subscriptionpro-list-item-actions {
+    margin-left: auto;
+    align-self: flex-start;
+}
+
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-operations .subscriptionpro-card-title {
+    margin-bottom: 2px;
+}
+
+@media (max-width: 1200px) {
+    .subscriptionpro-dashboard-page #subscriptionpro-dashboard-operations .subscriptionpro-card-body {
+        padding: 16px 18px 18px;
+    }
+}
+
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-coverage-card .subscriptionpro-card-body {
+    padding: 16px 18px 18px;
+}
+
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-coverage-card .subscriptionpro-progress-container {
+    margin-bottom: 14px;
+}
+
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-coverage-card .subscriptionpro-progress-container:last-child {
+    margin-bottom: 0;
+}
+
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-coverage-card .subscriptionpro-progress-header {
+    margin-bottom: 6px;
+}
+
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-coverage-card .subscriptionpro-progress-title {
+    font-size: 12px;
+    line-height: 1.35;
+    margin: 0;
+}
+
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-coverage-card .subscriptionpro-progress-label {
+    margin-top: 5px;
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.subscriptionpro-dashboard-page #subscriptionpro-dashboard-coverage-card .subscriptionpro-progress {
+    height: 8px;
+}
