@@ -41,6 +41,7 @@ class AffiliatePortalAjax extends AbstractAjaxHandler {
 
     public function handle_save_affiliate_partner(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'affiliate_system', __( 'Affiliate System', 'subscriptionpro' ), __( 'save affiliate partners', 'subscriptionpro' ) );
 
         $table        = new AffiliatesTable();
         $affiliate_id = isset( $_POST['affiliate_id'] ) ? absint( wp_unslash( (string) $_POST['affiliate_id'] ) ) : 0;
@@ -117,6 +118,7 @@ class AffiliatePortalAjax extends AbstractAjaxHandler {
 
     public function handle_toggle_affiliate_status(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'affiliate_system', __( 'Affiliate System', 'subscriptionpro' ), __( 'change affiliate status', 'subscriptionpro' ) );
 
         $table        = new AffiliatesTable();
         $affiliate_id = isset( $_POST['affiliate_id'] ) ? absint( wp_unslash( (string) $_POST['affiliate_id'] ) ) : 0;
@@ -147,6 +149,7 @@ class AffiliatePortalAjax extends AbstractAjaxHandler {
 
     public function handle_approve_affiliate_referral(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'affiliate_system', __( 'Affiliate System', 'subscriptionpro' ), __( 'approve referrals', 'subscriptionpro' ) );
 
         $table       = new AffiliateReferralsTable();
         $referral_id = isset( $_POST['referral_id'] ) ? absint( wp_unslash( (string) $_POST['referral_id'] ) ) : 0;
@@ -175,6 +178,7 @@ class AffiliatePortalAjax extends AbstractAjaxHandler {
 
     public function handle_process_affiliate_payouts(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'affiliate_system', __( 'Affiliate System', 'subscriptionpro' ), __( 'process affiliate payouts', 'subscriptionpro' ) );
 
         $affiliate_ids = isset( $_POST['affiliate_ids'] ) ? wp_unslash( $_POST['affiliate_ids'] ) : [];
 
@@ -212,6 +216,7 @@ class AffiliatePortalAjax extends AbstractAjaxHandler {
 
     public function handle_save_affiliate_settings(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'affiliate_system', __( 'Affiliate System', 'subscriptionpro' ), __( 'save affiliate settings', 'subscriptionpro' ) );
 
         $settings = [
             'affiliate_default_commission_type' => isset( $_POST['affiliate_default_commission_type'] ) ? sanitize_key( wp_unslash( (string) $_POST['affiliate_default_commission_type'] ) ) : 'percentage',
@@ -343,6 +348,7 @@ class AffiliatePortalAjax extends AbstractAjaxHandler {
 
     public function handle_request_payout(): void {
         $affiliate = $this->require_affiliate();
+        $this->require_module_write_access( 'affiliate_system', __( 'Affiliate System', 'subscriptionpro' ), __( 'request payouts', 'subscriptionpro' ) );
         $amount    = (float) ( $affiliate['total_unpaid'] ?? 0 );
 
         if ( $amount <= 0 ) {

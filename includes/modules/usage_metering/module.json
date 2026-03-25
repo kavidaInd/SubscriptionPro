@@ -10,6 +10,7 @@
   "builtin": true,
   "autoload": true,
   "priority": 210,
+  "license_required": "pro",
   "class": "SubscriptionPro\\modules\\usage_metering\\UsageMeteringModule",
   "dependencies": [
     "billing_core"

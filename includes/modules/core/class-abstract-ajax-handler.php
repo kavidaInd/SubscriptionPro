@@ -258,6 +258,57 @@ abstract class AbstractAjaxHandler {
         UpgradeManager::soft_gate_response( $feature_key, $action_description );
     }
 
+    /**
+     * Soft-block mutating actions for premium modules on the free tier.
+     *
+     * Read-only dashboard/listing endpoints should remain available. Mutating
+     * actions such as save/create/update/delete/test/process should call this
+     * helper after capability verification and before performing writes.
+     *
+     * @param string $module_id           Registered module slug.
+     * @param string $module_name         Human-readable module name.
+     * @param string $action_description  Human-readable action summary.
+     * @return void
+     */
+    protected function require_module_write_access( string $module_id, string $module_name, string $action_description ): void {
+        $manager = $this->plugin->modules->get_module_manager();
+
+        if ( ! $manager ) {
+            return;
+        }
+
+        $modules = $manager->get_all_modules( true );
+        $module  = $modules[ $module_id ] ?? null;
+
+        if ( ! is_array( $module ) ) {
+            return;
+        }
+
+        $license_required = (string) ( $module['license_required'] ?? 'free' );
+        $license_ok       = (bool) ( $module['license_ok'] ?? true );
+
+        if ( 'free' === $license_required || $license_ok ) {
+            return;
+        }
+
+        $message = sprintf(
+            /* translators: 1: action description, 2: module name, 3: required tier */
+            __( 'To %1$s in %2$s, you need the %3$s plan. This module is soft-gated on free, so you can view data but not save changes.', 'subscriptionpro' ),
+            $action_description,
+            $module_name,
+            strtoupper( $license_required )
+        );
+
+        AjaxResponseBuilder::make()
+            ->error( $message, 'upgrade_required' )
+            ->addData( 'module_id', $module_id )
+            ->addData( 'module_name', $module_name )
+            ->addData( 'license_required', $license_required )
+            ->addData( 'upgrade_url', $manager->get_upgrade_url() )
+            ->addNotification( $message, 'warning', 7000 )
+            ->send( 200 );
+    }
+
     // ── Database helpers ──────────────────────────────────────────────────────
 
     /**

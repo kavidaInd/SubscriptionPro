@@ -34,7 +34,7 @@ class DashboardPage extends BasePage {
         $active_modules   = count( array_filter( $modules, static fn( array $module ): bool => ! empty( $module['is_active'] ) ) );
         $inactive_modules = max( 0, count( $modules ) - $active_modules );
         $core_modules     = count( array_filter( $modules, static fn( array $module ): bool => ( $module['type'] ?? '' ) === 'core' ) );
-        $gateway_modules  = count( array_filter( $modules, static fn( array $module ): bool => str_starts_with( (string) ( $module['id'] ?? '' ), 'gateway_' ) ) );
+        $gateway_modules  = $this->get_available_gateway_count();
         $feature_modules  = max( 0, count( $modules ) - $core_modules - $gateway_modules );
         $module_rows      = $this->build_module_rows( $modules );
         $status_rows      = $this->build_status_rows( $status_items );
@@ -216,11 +216,20 @@ class DashboardPage extends BasePage {
         $recommendation_components = [];
 
         foreach ( $recommendations as $recommendation ) {
-            $alert_type = match ( (string) ( $recommendation['priority'] ?? 'low' ) ) {
-                'critical', 'high' => 'warning',
-                'medium'           => 'info',
-                default            => 'success',
-            };
+            $priority = (string) ( $recommendation['priority'] ?? 'low' );
+
+            switch ( $priority ) {
+                case 'critical':
+                case 'high':
+                    $alert_type = 'warning';
+                    break;
+                case 'medium':
+                    $alert_type = 'info';
+                    break;
+                default:
+                    $alert_type = 'success';
+                    break;
+            }
 
             $component = [
                 'type'       => 'alert-box',
@@ -455,5 +464,27 @@ class DashboardPage extends BasePage {
         }
 
         return $rows;
+    }
+
+    private function get_available_gateway_count(): int {
+        $module = $this->plugin->modules->get( 'payment_gateways' );
+
+        if ( ! $module || ! method_exists( $module, 'get_provider_definitions' ) || ! method_exists( $module, 'is_provider_allowed' ) ) {
+            return 0;
+        }
+
+        $count = 0;
+
+        foreach ( (array) $module->get_provider_definitions() as $provider_id => $definition ) {
+            if ( ! is_array( $definition ) ) {
+                continue;
+            }
+
+            if ( $module->is_provider_allowed( (string) $provider_id ) ) {
+                ++$count;
+            }
+        }
+
+        return $count;
     }
 }

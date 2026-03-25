@@ -9,6 +9,7 @@ namespace SubscriptionPro\modules\payment_gateways;
 
 use SubscriptionPro\modules\core\AbstractModule;
 use SubscriptionPro\modules\dashboard\DashboardRegistry;
+use SubscriptionPro\modules\gateway_amazon_pay\AmazonPayGatewayModule;
 use SubscriptionPro\modules\gateway_adyen\AdyenGatewayModule;
 use SubscriptionPro\modules\gateway_alipay\AlipayGatewayModule;
 use SubscriptionPro\modules\gateway_manual\ManualGatewayModule;
@@ -20,12 +21,19 @@ use SubscriptionPro\modules\gateway_square\SquareGatewayModule;
 use SubscriptionPro\modules\gateway_stripe\StripeGatewayModule;
 use SubscriptionPro\modules\payment_gateways\ajax\PaymentGatewaysAjax;
 use SubscriptionPro\modules\payment_gateways\pages\PaymentGatewaysPage;
+use SubscriptionPro\support\LicenseInfo;
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
 class PaymentGatewaysModule extends AbstractModule {
+
+    private const LICENSE_RANKS = [
+        'free'   => 0,
+        'pro'    => 1,
+        'agency' => 2,
+    ];
 
     private ?PaymentGatewaysPage $page = null;
 
@@ -41,6 +49,7 @@ class PaymentGatewaysModule extends AbstractModule {
         $this->boot_provider_modules();
 
         add_action( 'subscriptionpro_register_admin_pages', [ $this, 'register_admin_pages' ], 29, 1 );
+        add_action( 'subscriptionpro_after_enqueue_assets', [ $this, 'enqueue_admin_assets' ] );
         add_action( 'subscriptionpro_dashboard_module_contribute_payment_gateways', [ $this, 'contribute_to_dashboard' ], 10, 3 );
 
         ( new PaymentGatewaysAjax( $this->plugin ) )->register();
@@ -69,21 +78,10 @@ class PaymentGatewaysModule extends AbstractModule {
         $enabled = 0;
 
         foreach ( $this->get_billing_gateway_toggle_keys() as $key ) {
-            if ( ! empty( $billing[ $key ] ) ) {
+            if ( ! empty( $billing[ $key ] ) && $this->is_toggle_allowed( $key ) ) {
                 ++$enabled;
             }
         }
-
-        $registry->add_stat_card(
-            [
-                'id'    => 'payment_gateways_active',
-                'title' => __( 'Active Gateways', 'subscriptionpro' ),
-                'value' => $enabled,
-                'icon'  => 'fa-solid fa-credit-card',
-                'class' => 'info',
-                'span'  => 3,
-            ]
-        );
 
         $registry->add_quick_tile(
             [
@@ -97,6 +95,54 @@ class PaymentGatewaysModule extends AbstractModule {
                 'priority' => 18,
             ]
         );
+
+        $registry->add_status_item(
+            [
+                'id'       => 'payment-gateways-status',
+                'text'     => __( 'Payment Gateways', 'subscriptionpro' ),
+                'detail'   => sprintf(
+                    /* translators: 1: enabled gateways */
+                    _n( '%d gateway enabled', '%d gateways enabled', $enabled, 'subscriptionpro' ),
+                    $enabled
+                ),
+                'icon'     => 'fa-solid fa-credit-card',
+                'badge'    => [
+                    'text'       => $enabled > 0 ? __( 'Ready', 'subscriptionpro' ) : __( 'Needs Setup', 'subscriptionpro' ),
+                    'badge_type' => $enabled > 0 ? 'success' : 'warning',
+                ],
+                'priority' => 12,
+            ]
+        );
+    }
+
+    public function enqueue_admin_assets(): void {
+        if ( ! is_admin() ) {
+            return;
+        }
+
+        $page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( (string) $_GET['page'] ) ) : '';
+        $ug   = isset( $_GET['ug_page'] ) ? sanitize_key( wp_unslash( (string) $_GET['ug_page'] ) ) : '';
+
+        if ( 'subscriptionpro-dashboard' !== $page || 'payment-gateways' !== $ug ) {
+            return;
+        }
+
+        $module_url = plugin_dir_url( __FILE__ );
+
+        wp_enqueue_style(
+            'subscriptionpro-payment-gateways-admin',
+            $module_url . 'assets/css/payment-gateways-page.css',
+            [ 'admin-base', 'admin-components', 'admin-utilities' ],
+            SUBSCRIPTIONPRO_VERSION
+        );
+
+        wp_enqueue_script(
+            'subscriptionpro-payment-gateways-admin',
+            $module_url . 'assets/js/payment-gateways-page.js',
+            [],
+            SUBSCRIPTIONPRO_VERSION,
+            true
+        );
     }
 
     public function get_provider( string $id ): ?AbstractModule {
@@ -104,20 +150,103 @@ class PaymentGatewaysModule extends AbstractModule {
     }
 
     /**
+     * @return array<string,array<string,string>>
+     */
+    public function get_provider_definitions(): array {
+        return [
+            'gateway_stripe' => [
+                'class'            => StripeGatewayModule::class,
+                'toggle_key'       => 'billing_gateway_stripe_enabled',
+                'license_required' => 'free',
+            ],
+            'gateway_paypal' => [
+                'class'            => PayPalGatewayModule::class,
+                'toggle_key'       => 'billing_gateway_paypal_enabled',
+                'license_required' => 'free',
+            ],
+            'gateway_paddle' => [
+                'class'            => PaddleGatewayModule::class,
+                'toggle_key'       => 'billing_gateway_paddle_enabled',
+                'license_required' => 'pro',
+            ],
+            'gateway_razorpay' => [
+                'class'            => RazorpayGatewayModule::class,
+                'toggle_key'       => 'billing_gateway_razorpay_enabled',
+                'license_required' => 'pro',
+            ],
+            'gateway_mollie' => [
+                'class'            => MollieGatewayModule::class,
+                'toggle_key'       => 'billing_gateway_mollie_enabled',
+                'license_required' => 'pro',
+            ],
+            'gateway_manual' => [
+                'class'            => ManualGatewayModule::class,
+                'toggle_key'       => 'billing_gateway_manual_enabled',
+                'license_required' => 'pro',
+            ],
+            'gateway_adyen' => [
+                'class'            => AdyenGatewayModule::class,
+                'toggle_key'       => 'billing_gateway_adyen_enabled',
+                'license_required' => 'pro',
+            ],
+            'gateway_alipay' => [
+                'class'            => AlipayGatewayModule::class,
+                'toggle_key'       => 'billing_gateway_alipay_enabled',
+                'license_required' => 'pro',
+            ],
+            'gateway_amazon_pay' => [
+                'class'            => AmazonPayGatewayModule::class,
+                'toggle_key'       => 'billing_gateway_amazon_pay_enabled',
+                'license_required' => 'pro',
+            ],
+            'gateway_square' => [
+                'class'            => SquareGatewayModule::class,
+                'toggle_key'       => 'billing_gateway_square_enabled',
+                'license_required' => 'pro',
+            ],
+        ];
+    }
+
+    /**
      * @return string[]
      */
     public function get_billing_gateway_toggle_keys(): array {
-        return [
-            'billing_gateway_stripe_enabled',
-            'billing_gateway_paypal_enabled',
-            'billing_gateway_paddle_enabled',
-            'billing_gateway_razorpay_enabled',
-            'billing_gateway_mollie_enabled',
-            'billing_gateway_manual_enabled',
-            'billing_gateway_adyen_enabled',
-            'billing_gateway_alipay_enabled',
-            'billing_gateway_square_enabled',
-        ];
+        return array_values(
+            array_map(
+                static fn( array $definition ): string => $definition['toggle_key'],
+                $this->get_provider_definitions()
+            )
+        );
+    }
+
+    public function get_provider_license_required( string $provider_id ): string {
+        $definitions = $this->get_provider_definitions();
+        return $definitions[ $provider_id ]['license_required'] ?? 'free';
+    }
+
+    public function is_provider_allowed( string $provider_id ): bool {
+        $required = $this->normalize_license_tier( $this->get_provider_license_required( $provider_id ) );
+        $current  = $this->normalize_license_tier( (string) ( $this->get_license_status()['plan'] ?? 'free' ) );
+
+        return $this->license_rank( $current ) >= $this->license_rank( $required );
+    }
+
+    public function is_toggle_allowed( string $toggle_key ): bool {
+        foreach ( $this->get_provider_definitions() as $provider_id => $definition ) {
+            if ( $toggle_key === $definition['toggle_key'] ) {
+                return $this->is_provider_allowed( $provider_id );
+            }
+        }
+
+        return true;
+    }
+
+    public function get_license_status(): array {
+        $license = $this->plugin->license instanceof LicenseInfo
+            ? $this->plugin->license->force( true )
+            : LicenseInfo::make()->force( true );
+
+        return $license->getStatus();
     }
 
     private function page(): PaymentGatewaysPage {
@@ -173,19 +302,13 @@ class PaymentGatewaysModule extends AbstractModule {
     }
 
     private function boot_provider_modules(): void {
-        $providers = [
-            'gateway_stripe'   => StripeGatewayModule::class,
-            'gateway_paypal'   => PayPalGatewayModule::class,
-            'gateway_paddle'   => PaddleGatewayModule::class,
-            'gateway_razorpay' => RazorpayGatewayModule::class,
-            'gateway_mollie'   => MollieGatewayModule::class,
-            'gateway_manual'   => ManualGatewayModule::class,
-            'gateway_adyen'    => AdyenGatewayModule::class,
-            'gateway_alipay'   => AlipayGatewayModule::class,
-            'gateway_square'   => SquareGatewayModule::class,
-        ];
+        foreach ( $this->get_provider_definitions() as $id => $definition ) {
+            if ( ! $this->is_provider_allowed( $id ) ) {
+                continue;
+            }
 
-        foreach ( $providers as $id => $class ) {
+            $class = $definition['class'];
+
             if ( ! class_exists( $class ) ) {
                 continue;
             }
@@ -197,5 +320,19 @@ class PaymentGatewaysModule extends AbstractModule {
                 $this->providers[ $id ] = $instance;
             }
         }
+    }
+
+    private function normalize_license_tier( string $tier ): string {
+        $tier = sanitize_key( strtolower( $tier ) );
+
+        if ( isset( self::LICENSE_RANKS[ $tier ] ) ) {
+            return $tier;
+        }
+
+        return 'free' === $tier ? 'free' : 'pro';
+    }
+
+    private function license_rank( string $tier ): int {
+        return self::LICENSE_RANKS[ $tier ] ?? self::LICENSE_RANKS['pro'];
     }
 }

@@ -25,11 +25,14 @@ class AffiliatesPage extends BasePage {
     public function get_scheme( $context ): array {
         unset( $context );
 
+        $preview_mode          = $this->is_soft_gated_module_preview( 'affiliate_system' );
         $table                 = new AffiliatesTable();
-        $affiliates            = $table->find_where( [], 200, 0 );
+        $affiliates            = $preview_mode ? [] : $table->find_where( [], 200, 0 );
         $selected_affiliate_id = isset( $_GET['affiliate_id'] ) ? absint( wp_unslash( (string) $_GET['affiliate_id'] ) ) : 0;
-        $selected_affiliate    = $selected_affiliate_id > 0 ? $table->find( $selected_affiliate_id ) : null;
-        $user_options          = $this->user_options();
+        $selected_affiliate    = ! $preview_mode && $selected_affiliate_id > 0 ? $table->find( $selected_affiliate_id ) : null;
+        $user_options          = $preview_mode ? [
+            [ 'value' => '0', 'label' => __( 'Preview mode only', 'subscriptionpro' ) ],
+        ] : $this->user_options();
 
         if ( ! $selected_affiliate ) {
             $selected_affiliate = [
@@ -45,6 +48,27 @@ class AffiliatesPage extends BasePage {
         }
 
         $rows = [];
+
+        if ( $preview_mode ) {
+            $rows = [
+                [
+                    'user'    => 'Alex Johnson (alex@example.com)',
+                    'code'    => 'alexgrowth',
+                    'status'  => [ 'content' => __( 'Active', 'subscriptionpro' ), 'class' => 'success' ],
+                    'rate'    => '20%',
+                    'unpaid'  => '$420.00',
+                    'actions' => '—',
+                ],
+                [
+                    'user'    => 'Priya Shah (priya@example.com)',
+                    'code'    => 'priyamedia',
+                    'status'  => [ 'content' => __( 'Pending', 'subscriptionpro' ), 'class' => 'warning' ],
+                    'rate'    => '15%',
+                    'unpaid'  => '$120.00',
+                    'actions' => '—',
+                ],
+            ];
+        }
 
         foreach ( $affiliates as $affiliate ) {
             $user = ! empty( $affiliate['user_id'] ) ? get_userdata( (int) $affiliate['user_id'] ) : null;
@@ -71,7 +95,15 @@ class AffiliatesPage extends BasePage {
                 'subtitle' => __( 'Approve or suspend partners, assign referral codes, and override commission settings for high-value relationships.', 'subscriptionpro' ),
                 'icon'     => 'fa-solid fa-users',
             ],
-            'data'      => [
+            'data'      => array_values(
+                array_filter(
+                    [
+                        $preview_mode ? [
+                            'type'       => 'alert-box',
+                            'alert_type' => 'info',
+                            'title'      => __( 'Preview Data Shown In Free Mode', 'subscriptionpro' ),
+                            'message'    => __( 'This partner registry is showing sample affiliate records. Upgrade your license to unlock live partner management.', 'subscriptionpro' ),
+                        ] : null,
                 [
                     'type' => 'tabs',
                     'tabs' => [
@@ -134,11 +166,13 @@ class AffiliatesPage extends BasePage {
                         ],
                     ],
                 ],
-            ],
+                    ]
+                )
+            ),
             'form'      => [
-                'enable' => true,
+                'enable' => ! $preview_mode,
                 'id'     => 'subscriptionpro-affiliate-partner-form',
-                'ajax'   => true,
+                'ajax'   => ! $preview_mode,
                 'action' => 'subscriptionpro_save_affiliate_partner',
                 'nonce'  => $this->create_nonce(),
                 'submit' => [

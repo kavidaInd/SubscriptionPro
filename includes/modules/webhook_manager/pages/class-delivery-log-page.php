@@ -30,6 +30,7 @@ class DeliveryLogPage extends BasePage {
     public function get_scheme( $context ): array {
         unset( $context );
 
+        $preview_mode     = $this->is_soft_gated_module_preview( 'webhook_manager' );
         $deliveries_table = new WebhookDeliveriesTable();
         $webhooks_table   = new OutboundWebhooksTable();
         $status_filter    = isset( $_GET['status'] ) ? sanitize_key( wp_unslash( (string) $_GET['status'] ) ) : '';
@@ -40,9 +41,9 @@ class DeliveryLogPage extends BasePage {
             $conditions['status'] = $status_filter;
         }
 
-        $deliveries = $deliveries_table->find_where( $conditions, 200, 0 );
-        $selected   = $selected_id > 0 ? $deliveries_table->find( $selected_id ) : null;
-        $webhooks   = $webhooks_table->find_where( [], 500, 0 );
+        $deliveries = $preview_mode ? [] : $deliveries_table->find_where( $conditions, 200, 0 );
+        $selected   = $preview_mode ? $this->preview_selected_delivery() : ( $selected_id > 0 ? $deliveries_table->find( $selected_id ) : null );
+        $webhooks   = $preview_mode ? [] : $webhooks_table->find_where( [], 500, 0 );
         $names      = [];
         $rows       = [];
         $successes  = 0;
@@ -51,6 +52,46 @@ class DeliveryLogPage extends BasePage {
 
         foreach ( $webhooks as $webhook ) {
             $names[ (int) $webhook['id'] ] = (string) $webhook['name'];
+        }
+
+        if ( $preview_mode ) {
+            $names = [
+                1 => 'Renewal Events',
+                2 => 'License Sync',
+                3 => 'Affiliate Events',
+            ];
+            $rows = [
+                [
+                    'webhook'       => 'Renewal Events',
+                    'event_type'    => 'invoice.paid',
+                    'status'        => [ 'content' => __( 'Delivered', 'subscriptionpro' ), 'class' => 'success' ],
+                    'response_code' => 200,
+                    'duration'      => '184 ms',
+                    'created_at'    => '2026-03-18 09:41',
+                    'actions'       => '—',
+                ],
+                [
+                    'webhook'       => 'License Sync',
+                    'event_type'    => 'license.created',
+                    'status'        => [ 'content' => __( 'Delivered', 'subscriptionpro' ), 'class' => 'success' ],
+                    'response_code' => 202,
+                    'duration'      => '122 ms',
+                    'created_at'    => '2026-03-18 10:12',
+                    'actions'       => '—',
+                ],
+                [
+                    'webhook'       => 'Affiliate Events',
+                    'event_type'    => 'referral.approved',
+                    'status'        => [ 'content' => __( 'Failed', 'subscriptionpro' ), 'class' => 'danger' ],
+                    'response_code' => 500,
+                    'duration'      => '911 ms',
+                    'created_at'    => '2026-03-18 11:07',
+                    'actions'       => '—',
+                ],
+            ];
+            $successes = 2;
+            $failures  = 1;
+            $avg_ms    = 406;
         }
 
         foreach ( $deliveries as $delivery ) {
@@ -113,11 +154,19 @@ class DeliveryLogPage extends BasePage {
                 'title'    => __( 'Delivery Log', 'subscriptionpro' ),
                 'subtitle' => __( 'Review response codes, latency, payload snapshots, and manually retry failed deliveries from one place.', 'subscriptionpro' ),
                 'icon'     => 'fa-solid fa-clock-rotate-left',
-                'actions'  => [
+                'actions'  => $preview_mode ? [] : [
                     $this->create_url_button( __( 'Manage Webhooks', 'subscriptionpro' ), $this->get_page_url( 'webhooks' ), 'secondary', 'fa-solid fa-plug-circle-bolt' ),
                 ],
             ],
-            'data'      => [
+            'data'      => array_values(
+                array_filter(
+                    [
+                        $preview_mode ? [
+                            'type'       => 'alert-box',
+                            'alert_type' => 'info',
+                            'title'      => __( 'Preview Data Shown In Free Mode', 'subscriptionpro' ),
+                            'message'    => __( 'This delivery log is showing sample webhook events and payloads. Upgrade your license to unlock live webhook observability.', 'subscriptionpro' ),
+                        ] : null,
                 [
                     'type'  => 'section',
                     'title' => __( 'Delivery Health', 'subscriptionpro' ),
@@ -192,7 +241,29 @@ class DeliveryLogPage extends BasePage {
                         ],
                     ],
                 ],
+                    ]
+                )
+            ),
+        ];
+    }
+
+    private function preview_selected_delivery(): array {
+        return [
+            'webhook_id'     => 1,
+            'event_type'     => 'invoice.paid',
+            'status'         => 'success',
+            'duration_ms'    => 184,
+            'payload'        => [
+                'event'   => 'invoice.paid',
+                'invoice' => [ 'id' => 4012, 'number' => 'INV-24018', 'total' => 149.00 ],
+                'user'    => [ 'id' => 52, 'email' => 'customer@example.com' ],
             ],
+            'headers'        => [
+                'Content-Type'       => 'application/json',
+                'X-SubscriptionPro'  => 'preview-signature',
+                'X-Webhook-Source'   => 'subscriptionpro',
+            ],
+            'response_body'  => '{"status":"accepted","job":"sync-1402"}',
         ];
     }
 

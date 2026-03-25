@@ -29,10 +29,11 @@ class WebhooksPage extends BasePage {
     public function get_scheme( $context ): array {
         unset( $context );
 
+        $preview_mode = $this->is_soft_gated_module_preview( 'webhook_manager' );
         $table    = new OutboundWebhooksTable();
         $editing_id = isset( $_GET['webhook_id'] ) ? absint( wp_unslash( (string) $_GET['webhook_id'] ) ) : 0;
-        $editing  = $editing_id > 0 ? $table->find( $editing_id ) : null;
-        $webhooks = $table->find_where( [], 300, 0 );
+        $editing  = ! $preview_mode && $editing_id > 0 ? $table->find( $editing_id ) : null;
+        $webhooks = $preview_mode ? [] : $table->find_where( [], 300, 0 );
         $rows     = [];
         $active_count = 0;
         $inactive_count = 0;
@@ -81,6 +82,33 @@ class WebhooksPage extends BasePage {
         arsort( $event_usage );
         $event_usage = array_slice( $event_usage, 0, 6, true );
 
+        if ( $preview_mode ) {
+            $active_count = 3;
+            $inactive_count = 1;
+            $event_usage = [
+                'invoice.paid'           => 3,
+                'subscription.renewed'   => 2,
+                'license.activated'      => 2,
+                'affiliate.referral'     => 1,
+            ];
+            $rows = [
+                [
+                    'name'    => __( 'CRM Sync', 'subscriptionpro' ),
+                    'url'     => 'hooks.example-crm.com',
+                    'events'  => 'invoice.paid, subscription.renewed',
+                    'status'  => [ 'content' => __( 'Active', 'subscriptionpro' ), 'class' => 'success' ],
+                    'actions' => '',
+                ],
+                [
+                    'name'    => __( 'Warehouse', 'subscriptionpro' ),
+                    'url'     => 'api.example-warehouse.com',
+                    'events'  => 'license.activated, invoice.paid',
+                    'status'  => [ 'content' => __( 'Inactive', 'subscriptionpro' ), 'class' => 'warning' ],
+                    'actions' => '',
+                ],
+            ];
+        }
+
         return [
             'type'      => 'page',
             'id'        => 'subscriptionpro-webhooks',
@@ -94,8 +122,17 @@ class WebhooksPage extends BasePage {
                     $this->create_url_button( __( 'Delivery Log', 'subscriptionpro' ), $this->get_page_url( 'webhook-delivery-log' ), 'secondary', 'fa-solid fa-clock-rotate-left' ),
                 ],
             ],
-            'data'      => [
+            'data'      => $this->prepend_soft_gated_module_notice(
+                'webhook_manager',
+                __( 'Webhook Manager', 'subscriptionpro' ),
                 [
+                    $preview_mode ? [
+                        'type'       => 'alert-box',
+                        'alert_type' => 'info',
+                        'title'      => __( 'Preview Data Shown In Free Mode', 'subscriptionpro' ),
+                        'message'    => __( 'This webhook dashboard is showing example endpoint activity only. Activate Pro to inspect and manage live outbound webhook destinations.', 'subscriptionpro' ),
+                    ] : null,
+                    [
                     'type'  => 'section',
                     'title' => __( 'Webhook Snapshot', 'subscriptionpro' ),
                     'icon'  => 'fa-solid fa-chart-pie',
@@ -263,7 +300,8 @@ class WebhooksPage extends BasePage {
                         ],
                     ],
                 ],
-            ],
+            ]
+            ),
             'form'      => [
                 'enable' => true,
                 'id'     => 'subscriptionpro-webhook-form',

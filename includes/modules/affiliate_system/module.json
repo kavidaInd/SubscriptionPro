@@ -5,6 +5,7 @@
   "version": "1.0.0",
   "class": "SubscriptionPro\\modules\\affiliate_system\\AffiliateSystemModule",
   "priority": 125,
+  "license_required": "pro",
   "dependencies": [
     "billing_core"
   ],

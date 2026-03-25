@@ -51,6 +51,7 @@ class WebhookController {
                     ],
                     200
                 );
+                return;
             }
         } else {
             $event_id = wp_generate_uuid4();

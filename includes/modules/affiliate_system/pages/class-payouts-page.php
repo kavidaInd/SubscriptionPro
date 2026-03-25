@@ -26,10 +26,34 @@ class PayoutsPage extends BasePage {
     public function get_scheme( $context ): array {
         unset( $context );
 
-        $affiliates = ( new AffiliatesTable() )->find_where( [], 200, 0 );
-        $payouts    = ( new AffiliatePayoutsTable() )->find_where( [], 200, 0 );
-        $rows       = [];
-        $options    = [];
+        $preview_mode = $this->is_soft_gated_module_preview( 'affiliate_system' );
+        $affiliates   = $preview_mode ? [] : ( new AffiliatesTable() )->find_where( [], 200, 0 );
+        $payouts      = $preview_mode ? [] : ( new AffiliatePayoutsTable() )->find_where( [], 200, 0 );
+        $rows         = [];
+        $options      = [];
+
+        if ( $preview_mode ) {
+            $options = [
+                [ 'value' => '1', 'label' => __( 'startergrowth (Unpaid: $420.00)', 'subscriptionpro' ) ],
+                [ 'value' => '2', 'label' => __( 'agencylabs (Unpaid: $305.50)', 'subscriptionpro' ) ],
+            ];
+            $rows = [
+                [
+                    'affiliate' => 'A-104',
+                    'amount'    => '$420.00',
+                    'status'    => __( 'Paid', 'subscriptionpro' ),
+                    'reference' => 'BANK-REF-2039',
+                    'processed' => '2026-03-12 11:05',
+                ],
+                [
+                    'affiliate' => 'A-118',
+                    'amount'    => '$305.50',
+                    'status'    => __( 'Pending', 'subscriptionpro' ),
+                    'reference' => '—',
+                    'processed' => __( 'Pending', 'subscriptionpro' ),
+                ],
+            ];
+        }
 
         foreach ( $affiliates as $affiliate ) {
             if ( (float) ( $affiliate['total_unpaid'] ?? 0 ) > 0 ) {
@@ -64,7 +88,7 @@ class PayoutsPage extends BasePage {
                 'title'    => __( 'Affiliate Payouts', 'subscriptionpro' ),
                 'subtitle' => __( 'Select affiliates with unpaid balances, process payout batches, and review the complete payout history for your partner program.', 'subscriptionpro' ),
                 'icon'     => 'fa-solid fa-wallet',
-                'actions'  => [
+                'actions'  => $preview_mode ? [] : [
                     $this->create_url_button(
                         __( 'Export CSV', 'subscriptionpro' ),
                         wp_nonce_url(
@@ -83,7 +107,15 @@ class PayoutsPage extends BasePage {
                     ),
                 ],
             ],
-            'data'      => [
+            'data'      => array_values(
+                array_filter(
+                    [
+                        $preview_mode ? [
+                            'type'       => 'alert-box',
+                            'alert_type' => 'info',
+                            'title'      => __( 'Preview Data Shown In Free Mode', 'subscriptionpro' ),
+                            'message'    => __( 'This payouts area is showing sample payout batches. Upgrade your license to unlock live affiliate payout processing and exports.', 'subscriptionpro' ),
+                        ] : null,
                 [
                     'type' => 'tabs',
                     'tabs' => [
@@ -139,11 +171,13 @@ class PayoutsPage extends BasePage {
                         ],
                     ],
                 ],
-            ],
+                    ]
+                )
+            ),
             'form'      => [
-                'enable' => true,
+                'enable' => ! $preview_mode,
                 'id'     => 'subscriptionpro-affiliate-payout-form',
-                'ajax'   => true,
+                'ajax'   => ! $preview_mode,
                 'action' => 'subscriptionpro_process_affiliate_payouts',
                 'nonce'  => $this->create_nonce(),
                 'submit' => [

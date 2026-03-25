@@ -44,7 +44,7 @@ class CouponValidator {
             return $this->invalid_result( 'inactive', $coupon );
         }
 
-        $now = current_time( 'timestamp' );
+        $now = current_time( 'timestamp', true );
 
         if ( ! empty( $coupon['starts_at'] ) && strtotime( (string) $coupon['starts_at'] ) > $now ) {
             return $this->invalid_result( 'inactive', $coupon );

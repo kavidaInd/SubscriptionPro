@@ -89,6 +89,7 @@ final class Plugin {
         $this->settings        = modules\settings\Settings::get_instance( $this );
         $this->ajax            = core\AjaxManager::get_instance();
         $this->db_installer    = new DatabaseInstaller( $this );
+        $this->license         = LicenseInfo::instance();
         $this->integration_hub = new ModuleIntegrationHub( $this );
         $this->integration_hub->register();
 

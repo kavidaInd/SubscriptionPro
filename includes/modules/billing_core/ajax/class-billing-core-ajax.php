@@ -178,12 +178,12 @@ class BillingCoreAjax extends AbstractAjaxHandler {
             ? array_values( array_filter( array_map( 'sanitize_text_field', array_map( 'trim', explode( "\n", (string) wp_unslash( $_POST['features'] ) ) ) ) ) )
             : [];
         $data     = [
-            'name'                   => isset( $_POST['name'] ) ? wp_unslash( $_POST['name'] ) : '',
-            'slug'                   => isset( $_POST['slug'] ) ? wp_unslash( $_POST['slug'] ) : '',
-            'description'            => isset( $_POST['description'] ) ? wp_unslash( $_POST['description'] ) : '',
+            'name'                   => isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['name'] ) ) : '',
+            'slug'                   => isset( $_POST['slug'] ) ? sanitize_key( wp_unslash( (string) $_POST['slug'] ) ) : '',
+            'description'            => isset( $_POST['description'] ) ? sanitize_textarea_field( wp_unslash( (string) $_POST['description'] ) ) : '',
             'price'                  => isset( $_POST['price'] ) ? (float) wp_unslash( (string) $_POST['price'] ) : 0,
-            'currency'               => isset( $_POST['currency'] ) ? wp_unslash( $_POST['currency'] ) : 'USD',
-            'billing_interval'       => isset( $_POST['billing_interval'] ) ? wp_unslash( $_POST['billing_interval'] ) : 'month',
+            'currency'               => isset( $_POST['currency'] ) ? sanitize_key( wp_unslash( (string) $_POST['currency'] ) ) : 'USD',
+            'billing_interval'       => isset( $_POST['billing_interval'] ) ? sanitize_key( wp_unslash( (string) $_POST['billing_interval'] ) ) : 'month',
             'billing_interval_count' => isset( $_POST['billing_interval_count'] ) ? (int) wp_unslash( (string) $_POST['billing_interval_count'] ) : 1,
             'trial_days'             => isset( $_POST['trial_days'] ) ? (int) wp_unslash( (string) $_POST['trial_days'] ) : 0,
             'setup_fee'              => isset( $_POST['setup_fee'] ) ? (float) wp_unslash( (string) $_POST['setup_fee'] ) : 0,

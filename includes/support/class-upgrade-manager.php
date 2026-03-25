@@ -39,6 +39,12 @@ final class UpgradeManager {
     /** External website URL — pricing/subscription decided later. */
     public const EXTERNAL_UPGRADE_URL = 'https://subscriptionpro.in/';
 
+    /** Static billing/account management URL used when the license server does not provide one. */
+    public const BILLING_PORTAL_URL = 'https://subscriptionpro.in/account/';
+
+    /** Static support URL used across upgrade/license screens. */
+    public const SUPPORT_URL = 'https://subscriptionpro.in/';
+
     // ── Feature registry ──────────────────────────────────────────────────────
 
     /**
@@ -536,14 +542,15 @@ final class UpgradeManager {
     }
 
     public static function external_upgrade_url(): string {
-        $settings = get_option( 'subscriptionpro_module_settings_upgrade_manager', [] );
-        $url      = is_array( $settings ) ? (string) ( $settings['upgrade_manager_external_upgrade_url'] ?? '' ) : '';
+        return self::EXTERNAL_UPGRADE_URL;
+    }
 
-        if ( '' === $url ) {
-            $url = (string) get_option( 'upgrade_manager_external_upgrade_url', self::EXTERNAL_UPGRADE_URL );
-        }
+    public static function billing_portal_url(): string {
+        return self::BILLING_PORTAL_URL;
+    }
 
-        return $url ?: self::EXTERNAL_UPGRADE_URL;
+    public static function support_url(): string {
+        return self::SUPPORT_URL;
     }
 
     /**
@@ -553,11 +560,6 @@ final class UpgradeManager {
      * @return bool
      */
     public static function should_show_nudge(): bool {
-        $settings = get_option( 'subscriptionpro_module_settings_upgrade_manager', [] );
-        $enabled  = is_array( $settings )
-            ? (bool) ( $settings['upgrade_manager_show_inline_nudges'] ?? true )
-            : (bool) get_option( 'upgrade_manager_show_inline_nudges', true );
-
-        return ! LicenseInfo::instance()->isPro() && $enabled;
+        return ! LicenseInfo::instance()->isPro();
     }
 }

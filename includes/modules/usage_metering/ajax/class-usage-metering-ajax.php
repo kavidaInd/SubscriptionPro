@@ -28,6 +28,7 @@ class UsageMeteringAjax extends AbstractAjaxHandler {
 
     public function handle_save_usage_limit(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'usage_metering', __( 'Usage Metering', 'subscriptionpro' ), __( 'save usage limits', 'subscriptionpro' ) );
 
         $limit_id = isset( $_POST['usage_limit_id'] ) ? absint( wp_unslash( (string) $_POST['usage_limit_id'] ) ) : 0;
         $data     = [

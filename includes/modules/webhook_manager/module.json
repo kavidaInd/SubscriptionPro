@@ -10,6 +10,7 @@
   "builtin": true,
   "autoload": true,
   "priority": 240,
+  "license_required": "pro",
   "class": "SubscriptionPro\\modules\\webhook_manager\\WebhookManagerModule",
   "dependencies": [
     "billing_core",

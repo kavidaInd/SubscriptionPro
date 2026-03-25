@@ -27,7 +27,8 @@ class CohortAnalysisPage extends BasePage {
     public function get_scheme( $context ): array {
         unset( $context );
 
-        $cohorts = $this->calculator->get_cohort_data( 12 );
+        $preview_mode = $this->is_soft_gated_module_preview( 'reports_analytics' );
+        $cohorts      = $preview_mode ? $this->preview_cohorts() : $this->calculator->get_cohort_data( 12 );
 
         return [
             'type'      => 'page',
@@ -39,7 +40,15 @@ class CohortAnalysisPage extends BasePage {
                 'subtitle' => __( 'Retention by signup month so you can see how well subscribers keep converting into long-term customers.', 'subscriptionpro' ),
                 'icon'     => 'fa-solid fa-table-cells',
             ],
-            'data'      => [
+            'data'      => array_values(
+                array_filter(
+                    [
+                        $preview_mode ? [
+                            'type'       => 'alert-box',
+                            'alert_type' => 'info',
+                            'title'      => __( 'Preview Data Shown In Free Mode', 'subscriptionpro' ),
+                            'message'    => __( 'This retention grid is showing sample cohort data. Upgrade your license to unlock live retention reporting.', 'subscriptionpro' ),
+                        ] : null,
                 [
                     'type'  => 'section',
                     'title' => __( 'Retention Grid', 'subscriptionpro' ),
@@ -58,7 +67,20 @@ class CohortAnalysisPage extends BasePage {
                         ],
                     ],
                 ],
-            ],
+                    ]
+                )
+            ),
+        ];
+    }
+
+    private function preview_cohorts(): array {
+        return [
+            '2025-04' => [ 'cells' => [ 100.0, 90.5, 84.0, 79.6, 74.4, 70.8, 67.2, 63.1, 59.8, 56.0, 52.7, 49.3 ] ],
+            '2025-05' => [ 'cells' => [ 100.0, 92.3, 86.5, 81.9, 77.2, 72.4, 69.1, 65.0, 61.8, 58.2, 54.0, 0.0 ] ],
+            '2025-06' => [ 'cells' => [ 100.0, 89.4, 83.7, 79.2, 73.8, 69.5, 64.1, 60.7, 0.0, 0.0, 0.0, 0.0 ] ],
+            '2025-07' => [ 'cells' => [ 100.0, 91.1, 85.5, 80.4, 76.0, 71.6, 68.3, 0.0, 0.0, 0.0, 0.0, 0.0 ] ],
+            '2025-08' => [ 'cells' => [ 100.0, 93.6, 88.9, 82.5, 79.8, 75.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 ] ],
+            '2025-09' => [ 'cells' => [ 100.0, 90.2, 84.7, 80.8, 76.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 ] ],
         ];
     }
 

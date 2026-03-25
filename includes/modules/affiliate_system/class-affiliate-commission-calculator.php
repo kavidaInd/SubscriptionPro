@@ -159,7 +159,7 @@ class AffiliateCommissionCalculator {
 
     public function approve_mature_pending_referrals(): void {
         $hold_period = max( 0, (int) $this->plugin->settings->get_option( 'affiliate_hold_period_days', 14 ) );
-        $threshold   = strtotime( '-' . $hold_period . ' days', current_time( 'timestamp' ) );
+        $threshold   = strtotime( '-' . $hold_period . ' days', current_time( 'timestamp', true ) );
         $referrals   = $this->referrals_table->find_where(
             [
                 'status' => 'pending',

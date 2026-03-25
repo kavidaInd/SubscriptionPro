@@ -6,7 +6,6 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 use SubscriptionPro\modules\core\AbstractAjaxHandler;
 use SubscriptionPro\support\LicenseInfo;
-use SubscriptionPro\support\UpgradeManager;
 
 class UpgradeManagerAjax extends AbstractAjaxHandler {
 
@@ -17,7 +16,6 @@ class UpgradeManagerAjax extends AbstractAjaxHandler {
             'subscriptionpro_upgrade_manager_activate_license' => [ $this, 'handle_activate_license' ],
             'subscriptionpro_upgrade_manager_refresh_status'   => [ $this, 'handle_refresh_status' ],
             'subscriptionpro_upgrade_manager_deactivate'       => [ $this, 'handle_deactivate_license' ],
-            'subscriptionpro_save_upgrade_manager_settings'    => [ $this, 'handle_save_settings' ],
         ] );
     }
 
@@ -49,7 +47,12 @@ class UpgradeManagerAjax extends AbstractAjaxHandler {
         $status = LicenseInfo::make()->force( true )->getStatus();
 
         $this->send_success( [
-            'message'       => __( 'License activated successfully.', 'subscriptionpro' ),
+            'message'       => sprintf(
+                /* translators: 1: current plan label, 2: current license status */
+                __( 'License activated successfully. Current plan: %1$s (%2$s).', 'subscriptionpro' ),
+                $this->get_plan_label( $status ),
+                $this->get_status_label( $status )
+            ),
             'status'        => $status,
             'redirect'      => admin_url( 'admin.php?page=subscriptionpro-dashboard&ug_page=upgrade-manager-paid' ),
             'trigger_event' => [
@@ -98,7 +101,12 @@ class UpgradeManagerAjax extends AbstractAjaxHandler {
         $status = LicenseInfo::make()->force( true )->getStatus();
 
         $this->send_success( [
-            'message'       => __( 'License status refreshed.', 'subscriptionpro' ),
+            'message'       => sprintf(
+                /* translators: 1: current plan label, 2: current license status */
+                __( 'License status refreshed. Current plan: %1$s (%2$s).', 'subscriptionpro' ),
+                $this->get_plan_label( $status ),
+                $this->get_status_label( $status )
+            ),
             'status'        => $status,
             'trigger_event' => [
                 [
@@ -144,29 +152,20 @@ class UpgradeManagerAjax extends AbstractAjaxHandler {
         ] );
     }
 
-    public function handle_save_settings(): void {
-        $this->verify();
-        $this->verify_cap( 'manage_options' );
+    private function get_plan_label( array $status ): string {
+        $data       = is_array( $status['data'] ?? null ) ? $status['data'] : [];
+        $plan_slug  = sanitize_key( (string) ( $status['plan'] ?? 'free' ) );
+        $plan_label = (string) ( $data['plan_label'] ?? $data['plan_name'] ?? $data['tier_name'] ?? $data['license_type_label'] ?? '' );
 
-        $data = $this->sanitize_fields( (array) wp_unslash( $_POST ), [
-            'upgrade_manager_show_inline_nudges'   => [ 'type' => 'bool', 'default' => true ],
-            'upgrade_manager_external_upgrade_url' => [ 'type' => 'url', 'default' => UpgradeManager::EXTERNAL_UPGRADE_URL ],
-            'upgrade_manager_billing_portal_url'   => [ 'type' => 'url', 'default' => '' ],
-            'upgrade_manager_support_url'          => [ 'type' => 'url', 'default' => 'https://subscriptionpro.in/' ],
-        ] );
-
-        if ( ! $this->plugin->settings->save_module_settings( 'upgrade_manager', $data ) ) {
-            $this->send_error( __( 'Failed to save license manager settings.', 'subscriptionpro' ), 500, 'save_failed' );
+        if ( '' === $plan_label ) {
+            $plan_label = ucwords( str_replace( '_', ' ', $plan_slug ?: 'free' ) );
         }
 
-        $this->send_success( [
-            'message'       => __( 'License manager settings saved.', 'subscriptionpro' ),
-            'trigger_event' => [
-                [
-                    'name'   => 'subscriptionpro:upgrade-settings-saved',
-                    'detail' => [ 'module' => 'upgrade_manager' ],
-                ],
-            ],
-        ] );
+        return $plan_label;
     }
+
+    private function get_status_label( array $status ): string {
+        return ucfirst( (string) ( $status['status'] ?? 'free' ) );
+    }
+
 }

@@ -75,11 +75,159 @@
         }
     }
 
-    function setFormBusy($form, isBusy) {
+    function ensurePanelStatus($panel) {
+        let $status = $panel.children('.subscriptionpro-dashboard-panel-status');
+
+        if ($status.length) {
+            return $status;
+        }
+
+        $status = $('<div/>', {
+            class: 'subscriptionpro-dashboard-panel-status',
+            'aria-live': 'polite',
+            hidden: true,
+        });
+
+        const $header = $panel.children('.sp-panel__header');
+        const $body = $panel.children('.sp-dash__panel-body');
+
+        if ($header.length) {
+            $status.insertAfter($header);
+        } else if ($body.length) {
+            $status.insertBefore($body);
+        } else {
+            $panel.prepend($status);
+        }
+
+        return $status;
+    }
+
+    function clearPanelStatus($panel) {
+        if (!$panel || !$panel.length) { return; }
+
+        const $status = ensurePanelStatus($panel);
+        $status.removeClass(
+            'subscriptionpro-dashboard-panel-status--loading ' +
+            'subscriptionpro-dashboard-panel-status--success ' +
+            'subscriptionpro-dashboard-panel-status--error'
+        ).empty().attr('hidden', true);
+    }
+
+    function setPanelStatus($panel, type, message) {
+        if (!$panel || !$panel.length) { return; }
+
+        if (!message) {
+            clearPanelStatus($panel);
+            return;
+        }
+
+        const $status = ensurePanelStatus($panel);
+        $status
+            .removeClass(
+                'subscriptionpro-dashboard-panel-status--loading ' +
+                'subscriptionpro-dashboard-panel-status--success ' +
+                'subscriptionpro-dashboard-panel-status--error'
+            )
+            .addClass('subscriptionpro-dashboard-panel-status--' + (type || 'success'))
+            .html('<span>' + $('<div/>').text(message).html() + '</span>')
+            .removeAttr('hidden');
+    }
+
+    function flashPanelStatus($panel, type, message, duration) {
+        if (!$panel || !$panel.length || !message) { return; }
+
+        setPanelStatus($panel, type, message);
+
+        window.setTimeout(function () {
+            clearPanelStatus($panel);
+        }, duration || 3200);
+    }
+
+    function getPanelForElement($dashboard, $element) {
+        const $panel = $element.closest('[data-panel]');
+
+        if ($panel.length) {
+            return $panel;
+        }
+
+        return $dashboard.find('[data-panel].is-active').first();
+    }
+
+    function ensureFormStatus($form) {
+        let $status = $form.children('.subscriptionpro-dashboard-form-status');
+
+        if ($status.length) {
+            return $status;
+        }
+
+        $status = $('<div/>', {
+            class: 'subscriptionpro-dashboard-form-status',
+            'aria-live': 'polite',
+            hidden: true,
+        });
+
+        $form.prepend($status);
+
+        return $status;
+    }
+
+    function clearFormStatus($form) {
+        if (!$form || !$form.length) { return; }
+
+        const $status = ensureFormStatus($form);
+        $status.removeClass(
+            'subscriptionpro-dashboard-form-status--loading ' +
+            'subscriptionpro-dashboard-form-status--success ' +
+            'subscriptionpro-dashboard-form-status--error'
+        ).empty().attr('hidden', true);
+    }
+
+    function setFormStatus($form, type, message) {
+        if (!$form || !$form.length) { return; }
+
+        if (!message) {
+            clearFormStatus($form);
+            return;
+        }
+
+        const $status = ensureFormStatus($form);
+        $status
+            .removeClass(
+                'subscriptionpro-dashboard-form-status--loading ' +
+                'subscriptionpro-dashboard-form-status--success ' +
+                'subscriptionpro-dashboard-form-status--error'
+            )
+            .addClass('subscriptionpro-dashboard-form-status--' + (type || 'success'))
+            .html('<span>' + $('<div/>').text(message).html() + '</span>')
+            .removeAttr('hidden');
+    }
+
+    function setFormBusy($form, isBusy, busyLabel) {
         if (!$form || !$form.length) { return; }
 
         $form.toggleClass('is-busy', !!isBusy);
+        $form.attr('aria-busy', !!isBusy ? 'true' : 'false');
+
+        if (isBusy) {
+            $form.attr('data-busy-label', busyLabel || 'Saving...');
+        } else {
+            $form.removeAttr('data-busy-label');
+        }
+
         $form.find('input, select, textarea, button').prop('disabled', !!isBusy);
+    }
+
+    function reloadDashboardTabs($dashboard, tabNames, successPanel, successMessage) {
+        const uniqueTabs = Array.from(new Set((tabNames || []).filter(Boolean)));
+        const reloads = uniqueTabs.map(function (tabName) {
+            return loadTab($dashboard, tabName, true);
+        });
+
+        return Promise.all(reloads).then(function () {
+            if (successPanel && successMessage) {
+                flashPanelStatus(successPanel, 'success', successMessage);
+            }
+        });
     }
 
     function getTabFromHash($dashboard) {
@@ -197,6 +345,7 @@
         if (!action || !$body.length) { return Promise.resolve(); }
         if ($panel.data('loaded') && !force) { return Promise.resolve(); }
 
+        setPanelStatus($panel, 'loading', (config.strings && config.strings.loading) || 'Loading latest information...');
         $body.html(getSkeletonMarkup());
         $panel.addClass('is-loading');
 
@@ -209,6 +358,7 @@
                     '</div>'
                 );
                 $panel.data('loaded', true);
+                clearPanelStatus($panel);
             })
             .catch(function (error) {
                 const message = getErrorMessage(error, (config.strings && config.strings.loadFailed) || 'Unable to load.');
@@ -217,6 +367,7 @@
                     $('<div/>').text(message).html() +
                     '</div>'
                 );
+                setPanelStatus($panel, 'error', message);
                 showToast($dashboard, message, 'error');
             })
             .finally(function () {
@@ -271,10 +422,14 @@
         $dashboard.on('click', '[data-refresh-tab]', function () {
             const $button = $(this);
             const tabName = String($button.data('refresh-tab') || 'overview');
+            const $panel = getPanelForElement($dashboard, $button);
 
             setElementBusy($button, true);
             loadTab($dashboard, tabName, true).finally(function () {
                 setElementBusy($button, false);
+                if ($panel.length) {
+                    flashPanelStatus($panel, 'success', (config.strings && config.strings.refreshed) || 'Panel refreshed.');
+                }
             });
         });
 
@@ -292,19 +447,24 @@
         $dashboard.on('click', '[data-action="cancel-subscription"]', function () {
             const $button = $(this);
             const id = Number($button.data('subscription-id') || 0);
+            const $panel = getPanelForElement($dashboard, $button);
             if (!id) { return; }
 
             confirmAction((config.strings && config.strings.confirmCancel) || 'Cancel this subscription?')
                 .then(function (ok) {
                     if (!ok) { return; }
                     setElementBusy($button, true);
+                    setPanelStatus($panel, 'loading', 'Cancelling subscription...');
                     request('subscriptionpro_dash_cancel_subscription', { subscription_id: id })
                         .then(function (data) {
                             showToast($dashboard, data.message || 'Subscription updated.', 'success');
-                            loadTab($dashboard, 'subscriptions', true);
-                            loadTab($dashboard, 'overview', true);
+                            return reloadDashboardTabs($dashboard, ['subscriptions', 'overview'], $panel, data.message || 'Subscription cancelled.');
                         })
-                        .catch(function (e) { showToast($dashboard, getErrorMessage(e, 'Unable to cancel.'), 'error'); })
+                        .catch(function (e) {
+                            const message = getErrorMessage(e, 'Unable to cancel.');
+                            setPanelStatus($panel, 'error', message);
+                            showToast($dashboard, message, 'error');
+                        })
                         .finally(function () { setElementBusy($button, false); });
                 });
         });
@@ -312,19 +472,24 @@
         $dashboard.on('click', '[data-action="pause-subscription"]', function () {
             const $button = $(this);
             const id = Number($button.data('subscription-id') || 0);
+            const $panel = getPanelForElement($dashboard, $button);
             if (!id) { return; }
 
             confirmAction((config.strings && config.strings.confirmPause) || 'Pause this subscription?')
                 .then(function (ok) {
                     if (!ok) { return; }
                     setElementBusy($button, true);
+                    setPanelStatus($panel, 'loading', 'Pausing subscription...');
                     request('subscriptionpro_dash_pause_subscription', { subscription_id: id })
                         .then(function (data) {
                             showToast($dashboard, data.message || 'Subscription paused.', 'success');
-                            loadTab($dashboard, 'subscriptions', true);
-                            loadTab($dashboard, 'overview', true);
+                            return reloadDashboardTabs($dashboard, ['subscriptions', 'overview'], $panel, data.message || 'Subscription paused.');
                         })
-                        .catch(function (e) { showToast($dashboard, getErrorMessage(e, 'Unable to pause.'), 'error'); })
+                        .catch(function (e) {
+                            const message = getErrorMessage(e, 'Unable to pause.');
+                            setPanelStatus($panel, 'error', message);
+                            showToast($dashboard, message, 'error');
+                        })
                         .finally(function () { setElementBusy($button, false); });
                 });
         });
@@ -332,19 +497,25 @@
         $dashboard.on('click', '[data-action="resume-subscription"]', function () {
             const $button = $(this);
             const id = Number($button.data('subscription-id') || 0);
+            const $panel = getPanelForElement($dashboard, $button);
             if (!id) { return; }
 
             confirmAction((config.strings && config.strings.confirmResume) || 'Resume this subscription now?')
                 .then(function (ok) {
                     if (!ok) { return; }
                     setElementBusy($button, true);
+                    setPanelStatus($panel, 'loading', 'Resuming subscription...');
                     request('subscriptionpro_dash_resume_subscription', { subscription_id: id })
                         .then(function (data) {
-                            showToast($dashboard, data.message || (config.strings && config.strings.resumeSuccess) || 'Subscription resumed.', 'success');
-                            loadTab($dashboard, 'subscriptions', true);
-                            loadTab($dashboard, 'overview', true);
+                            const message = data.message || (config.strings && config.strings.resumeSuccess) || 'Subscription resumed.';
+                            showToast($dashboard, message, 'success');
+                            return reloadDashboardTabs($dashboard, ['subscriptions', 'overview'], $panel, message);
                         })
-                        .catch(function (e) { showToast($dashboard, getErrorMessage(e, 'Unable to resume.'), 'error'); })
+                        .catch(function (e) {
+                            const message = getErrorMessage(e, 'Unable to resume.');
+                            setPanelStatus($panel, 'error', message);
+                            showToast($dashboard, message, 'error');
+                        })
                         .finally(function () { setElementBusy($button, false); });
                 });
         });
@@ -354,6 +525,7 @@
             const id          = Number($button.data('subscription-id') || 0);
             const planId      = Number($dashboard.find('[data-plan-select="' + id + '"]').val() || 0);
             const proration   = String($dashboard.find('[data-proration-mode="' + id + '"]').val() || 'next_period');
+            const $panel      = getPanelForElement($dashboard, $button);
 
             if (!id) { return; }
             if (!planId) {
@@ -362,13 +534,17 @@
             }
 
             setElementBusy($button, true);
+            setPanelStatus($panel, 'loading', 'Saving plan change...');
             request('subscriptionpro_dash_change_plan', { subscription_id: id, plan_id: planId, proration_mode: proration })
                 .then(function (data) {
                     showToast($dashboard, data.message || 'Plan updated.', 'success');
-                    loadTab($dashboard, 'subscriptions', true);
-                    loadTab($dashboard, 'overview', true);
+                    return reloadDashboardTabs($dashboard, ['subscriptions', 'overview'], $panel, data.message || 'Plan updated.');
                 })
-                .catch(function (e) { showToast($dashboard, getErrorMessage(e, 'Unable to change plan.'), 'error'); })
+                .catch(function (e) {
+                    const message = getErrorMessage(e, 'Unable to change plan.');
+                    setPanelStatus($panel, 'error', message);
+                    showToast($dashboard, message, 'error');
+                })
                 .finally(function () { setElementBusy($button, false); });
         });
 
@@ -377,6 +553,7 @@
             const id     = Number($button.data('subscription-id') || 0);
             const offer  = String($button.data('offer') || 'cancel');
             const planId = Number($dashboard.find('[data-retention-plan="' + id + '"]').val() || 0);
+            const $panel = getPanelForElement($dashboard, $button);
             let msg      = (config.strings && config.strings.confirmCancel) || 'Cancel this subscription?';
 
             if (!id) { return; }
@@ -394,13 +571,17 @@
             confirmAction(msg).then(function (ok) {
                 if (!ok) { return; }
                 setElementBusy($button, true);
+                setPanelStatus($panel, 'loading', 'Applying subscription change...');
                 request('subscriptionpro_dash_cancel_with_offer', { subscription_id: id, offer: offer, target_plan_id: planId })
                     .then(function (data) {
                         showToast($dashboard, data.message || 'Subscription updated.', 'success');
-                        loadTab($dashboard, 'subscriptions', true);
-                        loadTab($dashboard, 'overview', true);
+                        return reloadDashboardTabs($dashboard, ['subscriptions', 'overview'], $panel, data.message || 'Subscription updated.');
                     })
-                    .catch(function (e) { showToast($dashboard, getErrorMessage(e, 'Unable to apply.'), 'error'); })
+                    .catch(function (e) {
+                        const message = getErrorMessage(e, 'Unable to apply.');
+                        setPanelStatus($panel, 'error', message);
+                        showToast($dashboard, message, 'error');
+                    })
                     .finally(function () { setElementBusy($button, false); });
             });
         });
@@ -413,6 +594,7 @@
             if (!planId || !gateway) { return; }
 
             setElementBusy($button, true, (config.strings && config.strings.openingCheckout) || 'Opening secure checkout…');
+            setPanelStatus(getPanelForElement($dashboard, $button), 'loading', (config.strings && config.strings.openingCheckout) || 'Opening secure checkout...');
             startGatewayCheckout($dashboard, gateway, planId);
             window.setTimeout(function () {
                 setElementBusy($button, false);
@@ -445,11 +627,13 @@
             if (!planId) { return; }
 
             if (!reference) {
+                setFormStatus($form, 'error', (config.strings && config.strings.missingReference) || 'Please enter your payment reference before submitting a manual payment request.');
                 showToast($dashboard, (config.strings && config.strings.missingReference) || 'Please enter your payment reference before submitting a manual payment request.', 'error');
                 return;
             }
 
-            setFormBusy($form, true);
+            setFormStatus($form, 'loading', 'Submitting your manual payment request...');
+            setFormBusy($form, true, 'Submitting...');
             request('subscriptionpro_dash_create_manual_subscription', {
                 plan_id: planId,
                 payment_reference: reference,
@@ -457,7 +641,9 @@
                 payment_note: String($form.find('textarea[name="payment_note"]').val() || '').trim(),
             })
                 .then(function (data) {
-                    showToast($dashboard, data.message || (config.strings && config.strings.manualSubmitted) || 'Manual payment request submitted.', 'success');
+                    const message = data.message || (config.strings && config.strings.manualSubmitted) || 'Manual payment request submitted.';
+                    setFormStatus($form, 'success', message);
+                    showToast($dashboard, message, 'success');
 
                     if (data.instructions_html) {
                         const $note = $form.find('.subscriptionpro-dashboard-note--rich');
@@ -466,11 +652,12 @@
                         }
                     }
 
-                    loadTab($dashboard, 'subscriptions', true);
-                    loadTab($dashboard, 'overview', true);
+                    return reloadDashboardTabs($dashboard, ['subscriptions', 'overview'], getPanelForElement($dashboard, $form), message);
                 })
                 .catch(function (e) {
-                    showToast($dashboard, getErrorMessage(e, 'Unable to submit the manual payment request.'), 'error');
+                    const message = getErrorMessage(e, 'Unable to submit the manual payment request.');
+                    setFormStatus($form, 'error', message);
+                    showToast($dashboard, message, 'error');
                 })
                 .finally(function () {
                     setFormBusy($form, false);
@@ -481,16 +668,21 @@
         $dashboard.on('click', '[data-action="revoke-activation"]', function () {
             const $button = $(this);
             const id = Number($button.data('activation-id') || 0);
+            const $panel = getPanelForElement($dashboard, $button);
             if (!id) { return; }
 
             setElementBusy($button, true);
+            setPanelStatus($panel, 'loading', 'Revoking activation...');
             request('subscriptionpro_dash_revoke_activation', { activation_id: id })
                 .then(function (data) {
                     showToast($dashboard, data.message || 'Activation revoked.', 'success');
-                    loadTab($dashboard, 'license_keys', true);
-                    loadTab($dashboard, 'overview', true);
+                    return reloadDashboardTabs($dashboard, ['license_keys', 'overview'], $panel, data.message || 'Activation revoked.');
                 })
-                .catch(function (e) { showToast($dashboard, getErrorMessage(e, 'Unable to revoke.'), 'error'); })
+                .catch(function (e) {
+                    const message = getErrorMessage(e, 'Unable to revoke.');
+                    setPanelStatus($panel, 'error', message);
+                    showToast($dashboard, message, 'error');
+                })
                 .finally(function () { setElementBusy($button, false); });
         });
 
@@ -511,19 +703,24 @@
         $dashboard.on('click', '[data-action="delete-payment-method"]', function () {
             const $button = $(this);
             const id = Number($button.data('method-id') || 0);
+            const $panel = getPanelForElement($dashboard, $button);
             if (!id) { return; }
 
             confirmAction((config.strings && config.strings.confirmDelete) || 'Remove this payment method?')
                 .then(function (ok) {
                     if (!ok) { return; }
                     setElementBusy($button, true);
+                    setPanelStatus($panel, 'loading', 'Removing payment method...');
                     request('subscriptionpro_dash_delete_payment_method', { payment_method_id: id })
                         .then(function (data) {
                             showToast($dashboard, data.message || 'Payment method removed.', 'success');
-                            loadTab($dashboard, 'payment_methods', true);
-                            loadTab($dashboard, 'overview', true);
+                            return reloadDashboardTabs($dashboard, ['payment_methods', 'overview'], $panel, data.message || 'Payment method removed.');
                         })
-                        .catch(function (e) { showToast($dashboard, getErrorMessage(e, 'Unable to remove.'), 'error'); })
+                        .catch(function (e) {
+                            const message = getErrorMessage(e, 'Unable to remove.');
+                            setPanelStatus($panel, 'error', message);
+                            showToast($dashboard, message, 'error');
+                        })
                         .finally(function () { setElementBusy($button, false); });
                 });
         });
@@ -531,16 +728,21 @@
         $dashboard.on('click', '[data-action="set-default-payment-method"]', function () {
             const $button = $(this);
             const id = Number($button.data('method-id') || 0);
+            const $panel = getPanelForElement($dashboard, $button);
             if (!id) { return; }
 
             setElementBusy($button, true);
+            setPanelStatus($panel, 'loading', 'Setting default payment method...');
             request('subscriptionpro_dash_set_default_payment_method', { payment_method_id: id })
                 .then(function (data) {
                     showToast($dashboard, data.message || 'Default payment method updated.', 'success');
-                    loadTab($dashboard, 'payment_methods', true);
-                    loadTab($dashboard, 'overview', true);
+                    return reloadDashboardTabs($dashboard, ['payment_methods', 'overview'], $panel, data.message || 'Default payment method updated.');
                 })
-                .catch(function (e) { showToast($dashboard, getErrorMessage(e, 'Unable to update.'), 'error'); })
+                .catch(function (e) {
+                    const message = getErrorMessage(e, 'Unable to update.');
+                    setPanelStatus($panel, 'error', message);
+                    showToast($dashboard, message, 'error');
+                })
                 .finally(function () { setElementBusy($button, false); });
         });
 
@@ -548,27 +750,42 @@
         $dashboard.on('submit', '.subscriptionpro-dashboard-preferences-form', function (event) {
             event.preventDefault();
             const $form = $(this);
-            setFormBusy($form, true);
+            setFormStatus($form, 'loading', 'Saving preferences...');
+            setFormBusy($form, true, 'Saving...');
             request('subscriptionpro_dash_save_preferences', buildPreferencesPayload(this))
                 .then(function (data) {
-                    showToast($dashboard, data.message || (config.strings && config.strings.saved) || 'Preferences saved.', 'success');
+                    const message = data.message || (config.strings && config.strings.saved) || 'Preferences saved.';
+                    setFormStatus($form, 'success', message);
+                    showToast($dashboard, message, 'success');
                 })
-                .catch(function (e) { showToast($dashboard, getErrorMessage(e, 'Unable to save.'), 'error'); })
+                .catch(function (e) {
+                    const message = getErrorMessage(e, 'Unable to save.');
+                    setFormStatus($form, 'error', message);
+                    showToast($dashboard, message, 'error');
+                })
                 .finally(function () { setFormBusy($form, false); });
         });
 
         $dashboard.on('submit', '.subscriptionpro-dashboard-billing-profile-form', function (event) {
             event.preventDefault();
             const $form = $(this);
+            const $panel = getPanelForElement($dashboard, $form);
             const payload = {};
             $(this).serializeArray().forEach(function (f) { payload[f.name] = f.value; });
-            setFormBusy($form, true);
+            setFormStatus($form, 'loading', 'Saving billing profile...');
+            setFormBusy($form, true, 'Saving...');
             request('subscriptionpro_dash_save_billing_profile', payload)
                 .then(function (data) {
-                    showToast($dashboard, data.message || 'Billing profile saved.', 'success');
-                    loadTab($dashboard, 'billing_portal', true);
+                    const message = data.message || 'Billing profile saved.';
+                    setFormStatus($form, 'success', message);
+                    showToast($dashboard, message, 'success');
+                    return reloadDashboardTabs($dashboard, ['billing_portal'], $panel, message);
                 })
-                .catch(function (e) { showToast($dashboard, getErrorMessage(e, 'Unable to save.'), 'error'); })
+                .catch(function (e) {
+                    const message = getErrorMessage(e, 'Unable to save.');
+                    setFormStatus($form, 'error', message);
+                    showToast($dashboard, message, 'error');
+                })
                 .finally(function () { setFormBusy($form, false); });
         });
     }

@@ -26,9 +26,10 @@ class AffiliateDashboard extends BasePage {
     public function get_scheme( $context ): array {
         unset( $context );
 
-        $affiliates = ( new AffiliatesTable() )->find_where( [], 200, 0 );
-        $clicks     = ( new AffiliateClicksTable() )->find_where( [], 500, 0 );
-        $referrals  = ( new AffiliateReferralsTable() )->find_where( [], 500, 0 );
+        $preview_mode = $this->is_soft_gated_module_preview( 'affiliate_system' );
+        $affiliates = $preview_mode ? [] : ( new AffiliatesTable() )->find_where( [], 200, 0 );
+        $clicks     = $preview_mode ? [] : ( new AffiliateClicksTable() )->find_where( [], 500, 0 );
+        $referrals  = $preview_mode ? [] : ( new AffiliateReferralsTable() )->find_where( [], 500, 0 );
 
         $active_affiliates = 0;
         $pending_affiliates = 0;
@@ -36,31 +37,45 @@ class AffiliateDashboard extends BasePage {
         $approved_count    = 0;
         $top_rows          = [];
 
-        foreach ( $affiliates as $affiliate ) {
-            if ( 'active' === (string) ( $affiliate['status'] ?? '' ) ) {
-                $active_affiliates++;
-            } else {
-                $pending_affiliates++;
-            }
-
-            $total_paid += (float) ( $affiliate['total_paid'] ?? 0 );
-
-            $affiliate_referrals = array_filter(
-                $referrals,
-                static fn( array $row ): bool => (int) ( $row['affiliate_id'] ?? 0 ) === (int) $affiliate['id']
-            );
-
-            $top_rows[] = [
-                'partner'     => esc_html( (string) $affiliate['referral_code'] ),
-                'status'      => [
-                    'content' => esc_html( ucfirst( (string) ( $affiliate['status'] ?? 'pending' ) ) ),
-                    'class'   => 'active' === (string) ( $affiliate['status'] ?? '' ) ? 'success' : 'warning',
-                ],
-                'referrals'   => esc_html( (string) count( $affiliate_referrals ) ),
-                'unpaid'      => esc_html( '$' . number_format_i18n( (float) ( $affiliate['total_unpaid'] ?? 0 ), 2 ) ),
-                'paid'        => esc_html( '$' . number_format_i18n( (float) ( $affiliate['total_paid'] ?? 0 ), 2 ) ),
-                '_paid_sort'  => (float) ( $affiliate['total_paid'] ?? 0 ),
+        if ( $preview_mode ) {
+            $active_affiliates  = 18;
+            $pending_affiliates = 4;
+            $total_paid         = 8420.50;
+            $approved_count     = 36;
+            $top_rows           = [
+                [ 'partner' => 'PARTNER10', 'status' => [ 'content' => __( 'Active', 'subscriptionpro' ), 'class' => 'success' ], 'referrals' => '18', 'unpaid' => '$540.00', 'paid' => '$3,250.00', '_paid_sort' => 3250 ],
+                [ 'partner' => 'CREATORLAB', 'status' => [ 'content' => __( 'Active', 'subscriptionpro' ), 'class' => 'success' ], 'referrals' => '12', 'unpaid' => '$220.00', 'paid' => '$2,180.50', '_paid_sort' => 2180.5 ],
+                [ 'partner' => 'AGENCYHQ', 'status' => [ 'content' => __( 'Pending', 'subscriptionpro' ), 'class' => 'warning' ], 'referrals' => '6', 'unpaid' => '$95.00', 'paid' => '$890.00', '_paid_sort' => 890 ],
             ];
+            $clicks    = array_fill( 0, 1280, [] );
+            $referrals = array_fill( 0, 74, [] );
+        } else {
+            foreach ( $affiliates as $affiliate ) {
+                if ( 'active' === (string) ( $affiliate['status'] ?? '' ) ) {
+                    $active_affiliates++;
+                } else {
+                    $pending_affiliates++;
+                }
+
+                $total_paid += (float) ( $affiliate['total_paid'] ?? 0 );
+
+                $affiliate_referrals = array_filter(
+                    $referrals,
+                    static fn( array $row ): bool => (int) ( $row['affiliate_id'] ?? 0 ) === (int) $affiliate['id']
+                );
+
+                $top_rows[] = [
+                    'partner'     => esc_html( (string) $affiliate['referral_code'] ),
+                    'status'      => [
+                        'content' => esc_html( ucfirst( (string) ( $affiliate['status'] ?? 'pending' ) ) ),
+                        'class'   => 'active' === (string) ( $affiliate['status'] ?? '' ) ? 'success' : 'warning',
+                    ],
+                    'referrals'   => esc_html( (string) count( $affiliate_referrals ) ),
+                    'unpaid'      => esc_html( '$' . number_format_i18n( (float) ( $affiliate['total_unpaid'] ?? 0 ), 2 ) ),
+                    'paid'        => esc_html( '$' . number_format_i18n( (float) ( $affiliate['total_paid'] ?? 0 ), 2 ) ),
+                    '_paid_sort'  => (float) ( $affiliate['total_paid'] ?? 0 ),
+                ];
+            }
         }
 
         usort(
@@ -68,9 +83,11 @@ class AffiliateDashboard extends BasePage {
             static fn( array $left, array $right ): int => ( $right['_paid_sort'] ?? 0 ) <=> ( $left['_paid_sort'] ?? 0 )
         );
 
-        foreach ( $referrals as $referral ) {
-            if ( in_array( (string) ( $referral['status'] ?? '' ), [ 'approved', 'paid' ], true ) ) {
-                $approved_count++;
+        if ( ! $preview_mode ) {
+            foreach ( $referrals as $referral ) {
+                if ( in_array( (string) ( $referral['status'] ?? '' ), [ 'approved', 'paid' ], true ) ) {
+                    $approved_count++;
+                }
             }
         }
 
@@ -91,8 +108,17 @@ class AffiliateDashboard extends BasePage {
                     $this->create_url_button( __( 'Partner Settings', 'subscriptionpro' ), $this->get_page_url( 'affiliate-settings' ), 'secondary', 'fa-solid fa-sliders' ),
                 ],
             ],
-            'data'      => [
+            'data'      => $this->prepend_soft_gated_module_notice(
+                'affiliate_system',
+                __( 'Affiliate System', 'subscriptionpro' ),
                 [
+                    $preview_mode ? [
+                        'type'       => 'alert-box',
+                        'alert_type' => 'info',
+                        'title'      => __( 'Preview Data Shown In Free Mode', 'subscriptionpro' ),
+                        'message'    => __( 'This affiliate dashboard is showing example program data only. Activate Pro to unlock live partners, clicks, referrals, and payout reporting.', 'subscriptionpro' ),
+                    ] : null,
+                    [
                     'type'  => 'section',
                     'title' => __( 'Affiliate Snapshot', 'subscriptionpro' ),
                     'icon'  => 'fa-solid fa-chart-column',
@@ -232,8 +258,9 @@ class AffiliateDashboard extends BasePage {
                             ],
                         ],
                     ],
-                ],
-            ],
+                    ],
+                ]
+            ),
         ];
     }
 }

@@ -27,9 +27,10 @@ class SubscriberReportPage extends BasePage {
     public function get_scheme( $context ): array {
         unset( $context );
 
-        $growth    = $this->calculator->get_subscriber_growth_series( 12 );
-        $countries = $this->calculator->get_country_distribution();
-        $plans     = $this->calculator->get_revenue_by_plan();
+        $preview_mode = $this->is_soft_gated_module_preview( 'reports_analytics' );
+        $growth       = $preview_mode ? $this->preview_growth() : $this->calculator->get_subscriber_growth_series( 12 );
+        $countries    = $preview_mode ? $this->preview_countries() : $this->calculator->get_country_distribution();
+        $plans        = $preview_mode ? $this->preview_plans() : $this->calculator->get_revenue_by_plan();
         $country_rows = [];
 
         foreach ( $countries as $country => $count ) {
@@ -49,7 +50,15 @@ class SubscriberReportPage extends BasePage {
                 'subtitle' => __( 'Monitor new versus cancelled subscribers, top plan revenue mix, and where subscribers are located.', 'subscriptionpro' ),
                 'icon'     => 'fa-solid fa-users',
             ],
-            'data'      => [
+            'data'      => array_values(
+                array_filter(
+                    [
+                        $preview_mode ? [
+                            'type'       => 'alert-box',
+                            'alert_type' => 'info',
+                            'title'      => __( 'Preview Data Shown In Free Mode', 'subscriptionpro' ),
+                            'message'    => __( 'These subscriber analytics are showing sample data. Upgrade your license to unlock live subscriber reporting.', 'subscriptionpro' ),
+                        ] : null,
                 [
                     'type'  => 'section',
                     'title' => __( 'Growth Trends', 'subscriptionpro' ),
@@ -134,7 +143,40 @@ class SubscriberReportPage extends BasePage {
                         ],
                     ],
                 ],
-            ],
+                    ]
+                )
+            ),
+        ];
+    }
+
+    private function preview_growth(): array {
+        return [
+            '2025-04' => [ 'new' => 42, 'cancelled' => 8, 'net' => 34 ],
+            '2025-05' => [ 'new' => 55, 'cancelled' => 10, 'net' => 45 ],
+            '2025-06' => [ 'new' => 61, 'cancelled' => 11, 'net' => 50 ],
+            '2025-07' => [ 'new' => 70, 'cancelled' => 14, 'net' => 56 ],
+            '2025-08' => [ 'new' => 74, 'cancelled' => 13, 'net' => 61 ],
+            '2025-09' => [ 'new' => 88, 'cancelled' => 17, 'net' => 71 ],
+        ];
+    }
+
+    private function preview_countries(): array {
+        return [
+            'United States' => 214,
+            'India'         => 162,
+            'United Kingdom'=> 89,
+            'Germany'       => 64,
+            'Canada'        => 51,
+            'Australia'     => 37,
+        ];
+    }
+
+    private function preview_plans(): array {
+        return [
+            [ 'name' => 'Starter', 'net' => 12840.00 ],
+            [ 'name' => 'Growth', 'net' => 19220.00 ],
+            [ 'name' => 'Agency', 'net' => 11350.00 ],
+            [ 'name' => 'Enterprise', 'net' => 8450.00 ],
         ];
     }
 }

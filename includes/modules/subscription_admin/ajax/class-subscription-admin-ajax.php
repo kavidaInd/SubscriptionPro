@@ -68,6 +68,7 @@ class SubscriptionAdminAjax extends AbstractAjaxHandler {
 
     public function handle_create_subscription(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'subscription_admin', __( 'Subscription Admin Tools', 'subscriptionpro' ), __( 'create subscriptions', 'subscriptionpro' ) );
 
         $module = $this->get_module();
 
@@ -101,6 +102,7 @@ class SubscriptionAdminAjax extends AbstractAjaxHandler {
 
     public function handle_issue_credit(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'subscription_admin', __( 'Subscription Admin Tools', 'subscriptionpro' ), __( 'issue credit notes', 'subscriptionpro' ) );
 
         $module = $this->get_module();
 
@@ -129,6 +131,7 @@ class SubscriptionAdminAjax extends AbstractAjaxHandler {
 
     public function handle_upload_import(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'subscription_admin', __( 'Subscription Admin Tools', 'subscriptionpro' ), __( 'upload subscription imports', 'subscriptionpro' ) );
 
         if ( empty( $_FILES['subscription_csv']['name'] ) ) {
             $this->send_error( __( 'Please choose a CSV file first.', 'subscriptionpro' ), 400, 'missing_file' );
@@ -185,13 +188,19 @@ class SubscriptionAdminAjax extends AbstractAjaxHandler {
 
         update_option( self::UPLOADS_OPTION, $registry, false );
 
+        $fields = [];
+
+        if ( $this->get_module() ) {
+            $fields = $this->get_module()->importer()->get_internal_fields();
+        }
+
         $this->send_success(
             [
                 'message' => __( 'CSV uploaded successfully.', 'subscriptionpro' ),
                 'token'   => $token,
                 'headers' => $headers,
                 'preview' => $preview,
-                'fields'  => $this->get_module()?->importer()->get_internal_fields() ?? [],
+                'fields'  => $fields,
             ]
         );
     }
@@ -220,6 +229,7 @@ class SubscriptionAdminAjax extends AbstractAjaxHandler {
 
     public function handle_start_import(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'subscription_admin', __( 'Subscription Admin Tools', 'subscriptionpro' ), __( 'start subscription imports', 'subscriptionpro' ) );
 
         $module     = $this->get_module();
         $token      = isset( $_POST['upload_token'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['upload_token'] ) ) : '';

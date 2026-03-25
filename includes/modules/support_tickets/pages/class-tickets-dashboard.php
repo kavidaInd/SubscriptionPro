@@ -25,8 +25,9 @@ class TicketsDashboard extends BasePage {
     public function get_scheme( $context ): array {
         unset( $context );
 
-        $tickets      = ( new TicketsTable() )->find_where( [], 300, 0 );
-        $categories   = ( new TicketCategoriesTable() )->find_where( [], 100, 0 );
+        $preview_mode = $this->is_soft_gated_module_preview( 'support_tickets' );
+        $tickets      = $preview_mode ? [] : ( new TicketsTable() )->find_where( [], 300, 0 );
+        $categories   = $preview_mode ? [] : ( new TicketCategoriesTable() )->find_where( [], 100, 0 );
         $open_count   = 0;
         $resolved_count = 0;
         $closed_count = 0;
@@ -67,49 +68,71 @@ class TicketsDashboard extends BasePage {
 
         $recent_rows = [];
 
-        foreach ( array_slice( $tickets, 0, 10 ) as $ticket ) {
-            $recent_rows[] = [
-                'ticket'     => esc_html( (string) ( $ticket['ticket_number'] ?? '' ) ),
-                'subject'    => esc_html( (string) ( $ticket['subject'] ?? '' ) ),
-                'status'     => [
-                    'content' => esc_html( ucwords( str_replace( '_', ' ', (string) ( $ticket['status'] ?? 'open' ) ) ) ),
-                    'class'   => $this->map_status_class( (string) ( $ticket['status'] ?? 'open' ) ),
-                ],
-                'updated'    => esc_html( $this->format_date_time( (string) ( $ticket['last_reply_at'] ?? $ticket['updated_at'] ?? '' ) ) ),
-                'action'     => $this->row_actions(
-                    [
-                        $this->create_url_button(
-                            __( 'Open', 'subscriptionpro' ),
-                            $this->get_page_url( 'ticket-detail', [ 'ticket_id' => (int) $ticket['id'] ] ),
-                            'secondary',
-                            'fa-solid fa-eye'
-                        ),
-                    ]
-                ),
+        if ( $preview_mode ) {
+            $open_count      = 12;
+            $resolved_count  = 37;
+            $closed_count    = 56;
+            $first_times     = [ 1800, 2700, 2100 ];
+            $satisfaction    = [ 4.8, 4.6, 4.9 ];
+            $category_items  = [
+                [ 'icon' => 'fa-solid fa-tag', 'text' => __( 'Billing (22)', 'subscriptionpro' ) ],
+                [ 'icon' => 'fa-solid fa-tag', 'text' => __( 'Licensing (18)', 'subscriptionpro' ) ],
+                [ 'icon' => 'fa-solid fa-tag', 'text' => __( 'Technical Support (11)', 'subscriptionpro' ) ],
             ];
+            $category_chart_labels = [ __( 'Billing', 'subscriptionpro' ), __( 'Licensing', 'subscriptionpro' ), __( 'Technical', 'subscriptionpro' ) ];
+            $category_chart_values = [ 22, 18, 11 ];
+            $recent_rows = [
+                [ 'ticket' => 'TKT-1042', 'subject' => __( 'Invoice mismatch', 'subscriptionpro' ), 'status' => [ 'content' => __( 'Open', 'subscriptionpro' ), 'class' => 'warning' ], 'updated' => __( 'Today 11:35 am', 'subscriptionpro' ), 'action' => '' ],
+                [ 'ticket' => 'TKT-1038', 'subject' => __( 'License activation help', 'subscriptionpro' ), 'status' => [ 'content' => __( 'Resolved', 'subscriptionpro' ), 'class' => 'success' ], 'updated' => __( 'Today 09:10 am', 'subscriptionpro' ), 'action' => '' ],
+                [ 'ticket' => 'TKT-1031', 'subject' => __( 'Webhook delivery failed', 'subscriptionpro' ), 'status' => [ 'content' => __( 'Closed', 'subscriptionpro' ), 'class' => 'secondary' ], 'updated' => __( 'Yesterday 6:45 pm', 'subscriptionpro' ), 'action' => '' ],
+            ];
+        } else {
+            foreach ( array_slice( $tickets, 0, 10 ) as $ticket ) {
+                $recent_rows[] = [
+                    'ticket'     => esc_html( (string) ( $ticket['ticket_number'] ?? '' ) ),
+                    'subject'    => esc_html( (string) ( $ticket['subject'] ?? '' ) ),
+                    'status'     => [
+                        'content' => esc_html( ucwords( str_replace( '_', ' ', (string) ( $ticket['status'] ?? 'open' ) ) ) ),
+                        'class'   => $this->map_status_class( (string) ( $ticket['status'] ?? 'open' ) ),
+                    ],
+                    'updated'    => esc_html( $this->format_date_time( (string) ( $ticket['last_reply_at'] ?? $ticket['updated_at'] ?? '' ) ) ),
+                    'action'     => $this->row_actions(
+                        [
+                            $this->create_url_button(
+                                __( 'Open', 'subscriptionpro' ),
+                                $this->get_page_url( 'ticket-detail', [ 'ticket_id' => (int) $ticket['id'] ] ),
+                                'secondary',
+                                'fa-solid fa-eye'
+                            ),
+                        ]
+                    ),
+                ];
+            }
         }
 
-        $category_items = [];
+        if ( ! isset( $category_items ) ) {
+            $category_items = [];
 
-        foreach ( array_values( $category_map ) as $category ) {
-            $category_items[] = [
-                'icon' => 'fa-solid fa-tag',
-                'text' => sprintf(
-                    '%s (%d)',
-                    esc_html( $category['name'] ),
-                    (int) $category['count']
-                ),
-            ];
+            foreach ( array_values( $category_map ) as $category ) {
+                $category_items[] = [
+                    'icon' => 'fa-solid fa-tag',
+                    'text' => sprintf(
+                        '%s (%d)',
+                        esc_html( $category['name'] ),
+                        (int) $category['count']
+                    ),
+                ];
+            }
+
+            $category_chart_source = array_values(
+                array_filter(
+                    $category_map,
+                    static fn( array $row ): bool => (int) ( $row['count'] ?? 0 ) > 0
+                )
+            );
+            $category_chart_labels = array_map( static fn( array $row ): string => (string) $row['name'], $category_chart_source );
+            $category_chart_values = array_map( static fn( array $row ): int => (int) $row['count'], $category_chart_source );
         }
-
-        $category_chart_source = array_values(
-            array_filter(
-                $category_map,
-                static fn( array $row ): bool => (int) ( $row['count'] ?? 0 ) > 0
-            )
-        );
-        $category_chart_labels = array_map( static fn( array $row ): string => (string) $row['name'], $category_chart_source );
-        $category_chart_values = array_map( static fn( array $row ): int => (int) $row['count'], $category_chart_source );
 
         return [
             'type'      => 'page',
@@ -125,8 +148,17 @@ class TicketsDashboard extends BasePage {
                     $this->create_url_button( __( 'Manage Categories', 'subscriptionpro' ), $this->get_page_url( 'ticket-categories' ), 'secondary', 'fa-solid fa-tags' ),
                 ],
             ],
-            'data'      => [
+            'data'      => $this->prepend_soft_gated_module_notice(
+                'support_tickets',
+                __( 'Support Tickets', 'subscriptionpro' ),
                 [
+                    $preview_mode ? [
+                        'type'       => 'alert-box',
+                        'alert_type' => 'info',
+                        'title'      => __( 'Preview Data Shown In Free Mode', 'subscriptionpro' ),
+                        'message'    => __( 'This support dashboard is displaying sample queue data only. Activate Pro to access live tickets, response metrics, and category workload.', 'subscriptionpro' ),
+                    ] : null,
+                    [
                     'type'  => 'section',
                     'title' => __( 'Support Snapshot', 'subscriptionpro' ),
                     'icon'  => 'fa-solid fa-chart-column',
@@ -263,17 +295,23 @@ class TicketsDashboard extends BasePage {
                             ],
                         ],
                     ],
-                ],
-            ],
+                    ],
+                ]
+            ),
         ];
     }
 
     private function map_status_class( string $status ): string {
-        return match ( $status ) {
-            'resolved', 'closed' => 'success',
-            'waiting_on_customer' => 'info',
-            'waiting_on_staff' => 'warning',
-            default => 'secondary',
-        };
+        switch ( $status ) {
+            case 'resolved':
+            case 'closed':
+                return 'success';
+            case 'waiting_on_customer':
+                return 'info';
+            case 'waiting_on_staff':
+                return 'warning';
+            default:
+                return 'secondary';
+        }
     }
 }

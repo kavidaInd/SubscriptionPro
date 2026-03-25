@@ -8,11 +8,6 @@
 namespace SubscriptionPro\modules\billing_core;
 
 use SubscriptionPro\Plugin;
-use SubscriptionPro\modules\gateway_mollie\MollieGatewayClient;
-use SubscriptionPro\modules\gateway_paddle\PaddleGatewayClient;
-use SubscriptionPro\modules\gateway_paypal\PayPalGatewayClient;
-use SubscriptionPro\modules\gateway_razorpay\RazorpayGatewayClient;
-use SubscriptionPro\modules\gateway_stripe\StripeGatewayClient;
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
@@ -22,15 +17,20 @@ class RefundDispatcher {
 
     private Plugin $plugin;
 
-    private ?StripeGatewayClient $stripe = null;
+    /** @var object|null */
+    private $stripe = null;
 
-    private ?PayPalGatewayClient $paypal = null;
+    /** @var object|null */
+    private $paypal = null;
 
-    private ?PaddleGatewayClient $paddle = null;
+    /** @var object|null */
+    private $paddle = null;
 
-    private ?RazorpayGatewayClient $razorpay = null;
+    /** @var object|null */
+    private $razorpay = null;
 
-    private ?MollieGatewayClient $mollie = null;
+    /** @var object|null */
+    private $mollie = null;
 
     public function __construct( Plugin $plugin ) {
         $this->plugin = $plugin;
@@ -190,43 +190,55 @@ class RefundDispatcher {
         return (int) round( $amount * $multiplier );
     }
 
-    private function stripe(): StripeGatewayClient {
-        if ( null === $this->stripe ) {
-            $this->stripe = new StripeGatewayClient( $this->plugin );
-        }
-
-        return $this->stripe;
+    private function stripe() {
+        return $this->resolve_gateway_client(
+            $this->stripe,
+            \SubscriptionPro\modules\gateway_stripe\StripeGatewayClient::class,
+            __( 'Stripe refunds are unavailable because the Stripe gateway module is not loaded.', 'subscriptionpro' )
+        );
     }
 
-    private function paypal(): PayPalGatewayClient {
-        if ( null === $this->paypal ) {
-            $this->paypal = new PayPalGatewayClient( $this->plugin );
-        }
-
-        return $this->paypal;
+    private function paypal() {
+        return $this->resolve_gateway_client(
+            $this->paypal,
+            \SubscriptionPro\modules\gateway_paypal\PayPalGatewayClient::class,
+            __( 'PayPal refunds are unavailable because the PayPal gateway module is not loaded.', 'subscriptionpro' )
+        );
     }
 
-    private function paddle(): PaddleGatewayClient {
-        if ( null === $this->paddle ) {
-            $this->paddle = new PaddleGatewayClient( $this->plugin );
-        }
-
-        return $this->paddle;
+    private function paddle() {
+        return $this->resolve_gateway_client(
+            $this->paddle,
+            \SubscriptionPro\modules\gateway_paddle\PaddleGatewayClient::class,
+            __( 'Paddle refunds are unavailable because the Paddle gateway module is not loaded.', 'subscriptionpro' )
+        );
     }
 
-    private function razorpay(): RazorpayGatewayClient {
-        if ( null === $this->razorpay ) {
-            $this->razorpay = new RazorpayGatewayClient( $this->plugin );
-        }
-
-        return $this->razorpay;
+    private function razorpay() {
+        return $this->resolve_gateway_client(
+            $this->razorpay,
+            \SubscriptionPro\modules\gateway_razorpay\RazorpayGatewayClient::class,
+            __( 'Razorpay refunds are unavailable because the Razorpay gateway module is not loaded.', 'subscriptionpro' )
+        );
     }
 
-    private function mollie(): MollieGatewayClient {
-        if ( null === $this->mollie ) {
-            $this->mollie = new MollieGatewayClient( $this->plugin );
+    private function mollie() {
+        return $this->resolve_gateway_client(
+            $this->mollie,
+            \SubscriptionPro\modules\gateway_mollie\MollieGatewayClient::class,
+            __( 'Mollie refunds are unavailable because the Mollie gateway module is not loaded.', 'subscriptionpro' )
+        );
+    }
+
+    private function resolve_gateway_client( &$property, string $class, string $missing_message ) {
+        if ( null === $property ) {
+            if ( ! class_exists( $class ) ) {
+                throw new \RuntimeException( $missing_message );
+            }
+
+            $property = new $class( $this->plugin );
         }
 
-        return $this->mollie;
+        return $property;
     }
 }

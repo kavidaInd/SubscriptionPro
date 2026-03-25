@@ -89,6 +89,7 @@ class SubscriberDashboardAjax extends AbstractAjaxHandler {
         $methods        = ( new PaymentMethodsTable() )->find_where( [ 'user_id' => $user_id ], 20, 0 );
         $invoices       = ( new InvoicesTable() )->find_where( [ 'user_id' => $user_id ], 50, 0 );
         $active_invoice = $this->find_latest_paid_invoice( $invoices );
+        $gateway_labels = $this->get_enabled_gateway_labels();
         $usage_insights = $active ? $this->build_usage_insights( $active ) : [];
 
         $overview_cards = [
@@ -116,9 +117,11 @@ class SubscriberDashboardAjax extends AbstractAjaxHandler {
             [
                 'key'   => 'payment_method',
                 'title' => __( 'Default Payment Method', 'subscriptionpro' ),
-                'value' => $this->format_default_payment_method( $methods ),
-                'meta'  => $active_invoice ? sprintf( __( 'Latest successful payment: %s', 'subscriptionpro' ), $this->format_datetime_label( (string) ( $active_invoice['paid_at'] ?? $active_invoice['created_at'] ?? '' ) ) ) : __( 'No recent payment history yet.', 'subscriptionpro' ),
-                'class' => ! empty( $methods ) ? 'is-info' : 'is-neutral',
+                'value' => $this->format_default_payment_method( $methods, $gateway_labels ),
+                'meta'  => ! empty( $methods )
+                    ? ( $active_invoice ? sprintf( __( 'Latest successful payment: %s', 'subscriptionpro' ), $this->format_datetime_label( (string) ( $active_invoice['paid_at'] ?? $active_invoice['created_at'] ?? '' ) ) ) : __( 'No recent payment history yet.', 'subscriptionpro' ) )
+                    : $this->format_enabled_gateway_meta( $gateway_labels ),
+                'class' => ! empty( $methods ) || ! empty( $gateway_labels ) ? 'is-info' : 'is-neutral',
             ],
         ];
 
@@ -126,6 +129,7 @@ class SubscriberDashboardAjax extends AbstractAjaxHandler {
             [ 'label' => __( 'Total subscriptions', 'subscriptionpro' ), 'value' => count( $subscriptions ) ],
             [ 'label' => __( 'Paid invoices', 'subscriptionpro' ), 'value' => count( array_filter( $invoices, static fn( array $invoice ): bool => 'paid' === (string) ( $invoice['status'] ?? '' ) ) ) ],
             [ 'label' => __( 'Saved payment methods', 'subscriptionpro' ), 'value' => count( $methods ) ],
+            [ 'label' => __( 'Available gateways', 'subscriptionpro' ), 'value' => count( $gateway_labels ) ],
             [ 'label' => __( 'Active activations', 'subscriptionpro' ), 'value' => $this->count_active_activations( $licenses ) ],
         ];
 
@@ -466,10 +470,12 @@ class SubscriberDashboardAjax extends AbstractAjaxHandler {
 
     public function handle_get_payment_methods(): void {
         $user_id = $this->require_dashboard_user();
+        $methods = ( new PaymentMethodsTable() )->find_where( [ 'user_id' => $user_id ], 100, 0 );
+
         $this->send_success(
             [
                 'message' => __( 'Payment methods loaded.', 'subscriptionpro' ),
-                'html'    => $this->render_payment_methods_panel( ( new PaymentMethodsTable() )->find_where( [ 'user_id' => $user_id ], 100, 0 ) ),
+                'html'    => $this->render_payment_methods_panel( $methods, $this->get_enabled_gateway_labels() ),
             ]
         );
     }
@@ -694,14 +700,60 @@ class SubscriberDashboardAjax extends AbstractAjaxHandler {
         return $count;
     }
 
-    private function format_default_payment_method( array $methods ): string {
+    private function format_default_payment_method( array $methods, array $gateway_labels = [] ): string {
         foreach ( $methods as $method ) {
             if ( ! empty( $method['is_default'] ) ) {
                 return $this->format_payment_method_label( $method );
             }
         }
 
-        return ! empty( $methods ) ? $this->format_payment_method_label( $methods[0] ) : __( 'None saved', 'subscriptionpro' );
+        if ( ! empty( $methods ) ) {
+            return $this->format_payment_method_label( $methods[0] );
+        }
+
+        if ( ! empty( $gateway_labels ) ) {
+            return __( 'Gateway available', 'subscriptionpro' );
+        }
+
+        return __( 'None saved', 'subscriptionpro' );
+    }
+
+    private function get_enabled_gateway_labels(): array {
+        $billing = (array) $this->plugin->settings->get_module_settings( 'billing' );
+        $map     = [
+            'billing_gateway_stripe_enabled'     => __( 'Stripe', 'subscriptionpro' ),
+            'billing_gateway_paypal_enabled'     => __( 'PayPal', 'subscriptionpro' ),
+            'billing_gateway_paddle_enabled'     => __( 'Paddle', 'subscriptionpro' ),
+            'billing_gateway_razorpay_enabled'   => __( 'Razorpay', 'subscriptionpro' ),
+            'billing_gateway_mollie_enabled'     => __( 'Mollie', 'subscriptionpro' ),
+            'billing_gateway_adyen_enabled'      => __( 'Adyen', 'subscriptionpro' ),
+            'billing_gateway_alipay_enabled'     => __( 'Alipay', 'subscriptionpro' ),
+            'billing_gateway_amazon_pay_enabled' => __( 'Amazon Pay', 'subscriptionpro' ),
+            'billing_gateway_square_enabled'     => __( 'Square', 'subscriptionpro' ),
+            'billing_gateway_manual_enabled'     => __( 'Manual / Offline', 'subscriptionpro' ),
+        ];
+
+        $labels = [];
+
+        foreach ( $map as $key => $label ) {
+            if ( ! empty( $billing[ $key ] ) ) {
+                $labels[] = $label;
+            }
+        }
+
+        return $labels;
+    }
+
+    private function format_enabled_gateway_meta( array $gateway_labels ): string {
+        if ( empty( $gateway_labels ) ) {
+            return __( 'No payment gateway is currently enabled.', 'subscriptionpro' );
+        }
+
+        if ( 1 === count( $gateway_labels ) ) {
+            return sprintf( __( 'Available checkout gateway: %s.', 'subscriptionpro' ), $gateway_labels[0] );
+        }
+
+        return sprintf( __( 'Available checkout gateways: %s.', 'subscriptionpro' ), implode( ', ', $gateway_labels ) );
     }
 
     private function format_payment_method_label( array $method ): string {
@@ -1436,12 +1488,36 @@ class SubscriberDashboardAjax extends AbstractAjaxHandler {
         return (string) ob_get_clean();
     }
 
-    private function render_payment_methods_panel( array $methods ): string {
+    private function render_payment_methods_panel( array $methods, array $gateway_labels = [] ): string {
         ob_start();
         ?>
         <div class="subscriptionpro-dashboard-stack">
             <?php if ( empty( $methods ) ) : ?>
-                <div class="subscriptionpro-dashboard-empty"><?php esc_html_e( 'No payment methods are saved yet.', 'subscriptionpro' ); ?></div>
+                <div class="subscriptionpro-dashboard-detail-card">
+                    <div class="subscriptionpro-dashboard-detail-card__header">
+                        <div>
+                            <h4><?php esc_html_e( 'No saved payment method yet', 'subscriptionpro' ); ?></h4>
+                            <p>
+                                <?php
+                                echo esc_html(
+                                    ! empty( $gateway_labels )
+                                        ? $this->format_enabled_gateway_meta( $gateway_labels )
+                                        : __( 'No payment gateway is currently enabled for checkout.', 'subscriptionpro' )
+                                );
+                                ?>
+                            </p>
+                        </div>
+                    </div>
+                    <?php if ( ! empty( $gateway_labels ) ) : ?>
+                        <ul class="subscriptionpro-dashboard-kv-list">
+                            <?php foreach ( $gateway_labels as $gateway_label ) : ?>
+                                <li><span><?php esc_html_e( 'Available Method', 'subscriptionpro' ); ?></span><strong><?php echo esc_html( $gateway_label ); ?></strong></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php else : ?>
+                        <div class="subscriptionpro-dashboard-empty"><?php esc_html_e( 'No payment methods are saved yet.', 'subscriptionpro' ); ?></div>
+                    <?php endif; ?>
+                </div>
             <?php else : ?>
                 <?php foreach ( $methods as $method ) : ?>
                     <article class="subscriptionpro-dashboard-detail-card">

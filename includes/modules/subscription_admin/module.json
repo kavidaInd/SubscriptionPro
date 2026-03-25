@@ -10,6 +10,7 @@
   "builtin": true,
   "autoload": true,
   "priority": 260,
+  "license_required": "pro",
   "class": "SubscriptionPro\\modules\\subscription_admin\\SubscriptionAdminModule",
   "dependencies": ["billing_core"],
   "requires": {

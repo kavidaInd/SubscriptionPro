@@ -28,10 +28,11 @@ class AdminToolsPage extends BasePage {
     public function get_scheme( $context ): array {
         unset( $context );
 
-        $subscriptions = ( new SubscriptionsTable() )->find_where( [], 500, 0 );
-        $plans         = ( new PlansTable() )->find_where( [], 200, 0 );
-        $invoices      = ( new InvoicesTable() )->find_where( [], 500, 0 );
-        $logs          = ( new AdminActionLogsTable() )->find_where( [], 50, 0 );
+        $preview_mode  = $this->is_soft_gated_module_preview( 'subscription_admin' );
+        $subscriptions = $preview_mode ? [] : ( new SubscriptionsTable() )->find_where( [], 500, 0 );
+        $plans         = $preview_mode ? [] : ( new PlansTable() )->find_where( [], 200, 0 );
+        $invoices      = $preview_mode ? [] : ( new InvoicesTable() )->find_where( [], 500, 0 );
+        $logs          = $preview_mode ? [] : ( new AdminActionLogsTable() )->find_where( [], 50, 0 );
         $recent_rows   = [];
         $draft_invoices = 0;
         $manual_subscriptions = 0;
@@ -48,15 +49,25 @@ class AdminToolsPage extends BasePage {
             }
         }
 
-        foreach ( array_slice( $logs, 0, 8 ) as $log ) {
-            $admin = get_userdata( (int) $log['admin_user_id'] );
-
-            $recent_rows[] = [
-                'admin'      => esc_html( $admin ? $admin->display_name : __( 'Unknown admin', 'subscriptionpro' ) ),
-                'action'     => esc_html( ucwords( str_replace( '_', ' ', (string) $log['action_type'] ) ) ),
-                'target'     => esc_html( ucfirst( (string) $log['target_type'] ) . ' #' . (int) $log['target_id'] ),
-                'created_at' => esc_html( $this->format_date_time( (string) $log['created_at'] ) ),
+        if ( $preview_mode ) {
+            $draft_invoices        = 6;
+            $manual_subscriptions  = 9;
+            $recent_rows = [
+                [ 'admin' => __( 'Operations Lead', 'subscriptionpro' ), 'action' => __( 'Create Subscription', 'subscriptionpro' ), 'target' => 'Subscription #1042', 'created_at' => __( 'Today 10:20 am', 'subscriptionpro' ) ],
+                [ 'admin' => __( 'Finance Admin', 'subscriptionpro' ), 'action' => __( 'Issue Credit Note', 'subscriptionpro' ), 'target' => 'Invoice #903', 'created_at' => __( 'Today 8:15 am', 'subscriptionpro' ) ],
+                [ 'admin' => __( 'Migration Admin', 'subscriptionpro' ), 'action' => __( 'Import Batch', 'subscriptionpro' ), 'target' => 'Import #17', 'created_at' => __( 'Yesterday 4:50 pm', 'subscriptionpro' ) ],
             ];
+        } else {
+            foreach ( array_slice( $logs, 0, 8 ) as $log ) {
+                $admin = get_userdata( (int) $log['admin_user_id'] );
+
+                $recent_rows[] = [
+                    'admin'      => esc_html( $admin ? $admin->display_name : __( 'Unknown admin', 'subscriptionpro' ) ),
+                    'action'     => esc_html( ucwords( str_replace( '_', ' ', (string) $log['action_type'] ) ) ),
+                    'target'     => esc_html( ucfirst( (string) $log['target_type'] ) . ' #' . (int) $log['target_id'] ),
+                    'created_at' => esc_html( $this->format_date_time( (string) $log['created_at'] ) ),
+                ];
+            }
         }
 
         return [
@@ -74,8 +85,17 @@ class AdminToolsPage extends BasePage {
                     $this->create_url_button( __( 'Action Log', 'subscriptionpro' ), $this->get_page_url( 'subscription-admin-log' ), 'secondary', 'fa-solid fa-list-check' ),
                 ],
             ],
-            'data'      => [
+            'data'      => $this->prepend_soft_gated_module_notice(
+                'subscription_admin',
+                __( 'Subscription Admin Tools', 'subscriptionpro' ),
                 [
+                    $preview_mode ? [
+                        'type'       => 'alert-box',
+                        'alert_type' => 'info',
+                        'title'      => __( 'Preview Data Shown In Free Mode', 'subscriptionpro' ),
+                        'message'    => __( 'This admin-tools dashboard is showing sample operational data only. Activate Pro to access live imports, manual subscription actions, and the real audit trail.', 'subscriptionpro' ),
+                    ] : null,
+                    [
                     'type'  => 'section',
                     'title' => __( 'Power Tools Snapshot', 'subscriptionpro' ),
                     'icon'  => 'fa-solid fa-gauge-high',
@@ -270,8 +290,9 @@ class AdminToolsPage extends BasePage {
                             ],
                         ],
                     ],
-                ],
-            ],
+                    ],
+                ]
+            ),
         ];
     }
 }

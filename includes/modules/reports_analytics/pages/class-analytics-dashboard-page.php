@@ -31,22 +31,65 @@ class AnalyticsDashboardPage extends BasePage {
     public function get_scheme( $context ): array {
         unset( $context );
 
-        $now          = new \DateTime( 'now', new \DateTimeZone( 'UTC' ) );
-        $mrr          = $this->calculator->calculate_mrr( $now );
-        $arr          = $mrr * 12;
-        $churn        = $this->calculator->calculate_churn_rate( new \DateTime( 'first day of this month 00:00:00', new \DateTimeZone( 'UTC' ) ), $now );
-        $trial_conv   = $this->calculator->calculate_trial_conversion_rate( new \DateTime( '-30 days', new \DateTimeZone( 'UTC' ) ), $now );
-        $growth       = $this->calculator->get_subscriber_growth_series( 12 );
-        $revenue      = $this->calculator->get_revenue_by_month( 12 );
-        $forecast     = $this->forecaster->forecast_mrr( 6 );
-        $daily_heat   = $this->calculator->get_daily_revenue( 35 );
-        $active_count = 0;
+        $preview_mode  = $this->is_soft_gated_module_preview( 'reports_analytics' );
+        $active_count  = 0;
         $forecast_rows = [];
         $analytics_notices = [];
 
-        foreach ( $growth as $month => $row ) {
-            $active_count += (int) $row['net'];
-            unset( $month );
+        if ( $preview_mode ) {
+            $mrr        = 18420.00;
+            $arr        = $mrr * 12;
+            $churn      = 0.032;
+            $trial_conv = 0.284;
+            $growth     = [
+                '2026-01' => [ 'new' => 34, 'net' => 34 ],
+                '2026-02' => [ 'new' => 41, 'net' => 37 ],
+                '2026-03' => [ 'new' => 48, 'net' => 44 ],
+            ];
+            $revenue    = [
+                '2025-10' => 9500,
+                '2025-11' => 10800,
+                '2025-12' => 12100,
+                '2026-01' => 14350,
+                '2026-02' => 16420,
+                '2026-03' => 18420,
+            ];
+            $forecast   = [
+                [ 'month' => 'Apr 2026', 'predicted_mrr' => 19600, 'lower' => 18400, 'upper' => 20800 ],
+                [ 'month' => 'May 2026', 'predicted_mrr' => 20750, 'lower' => 19200, 'upper' => 22300 ],
+                [ 'month' => 'Jun 2026', 'predicted_mrr' => 22100, 'lower' => 20100, 'upper' => 24100 ],
+            ];
+            $daily_heat = [
+                '2026-03-01' => 450,
+                '2026-03-05' => 620,
+                '2026-03-09' => 310,
+                '2026-03-13' => 880,
+                '2026-03-17' => 540,
+                '2026-03-21' => 720,
+                '2026-03-25' => 910,
+            ];
+            $active_count = 115;
+            $analytics_notices[] = [
+                'type'       => 'alert-box',
+                'alert_type' => 'info',
+                'title'      => __( 'Preview Data Shown In Free Mode', 'subscriptionpro' ),
+                'message'    => __( 'Charts and KPIs below use demo analytics data while this premium module is unlicensed. Activate Pro to unlock live revenue, churn, cohort, and forecast reporting.', 'subscriptionpro' ),
+            ];
+        } else {
+            $now        = new \DateTime( 'now', new \DateTimeZone( 'UTC' ) );
+            $mrr        = $this->calculator->calculate_mrr( $now );
+            $arr        = $mrr * 12;
+            $churn      = $this->calculator->calculate_churn_rate( new \DateTime( 'first day of this month 00:00:00', new \DateTimeZone( 'UTC' ) ), $now );
+            $trial_conv = $this->calculator->calculate_trial_conversion_rate( new \DateTime( '-30 days', new \DateTimeZone( 'UTC' ) ), $now );
+            $growth     = $this->calculator->get_subscriber_growth_series( 12 );
+            $revenue    = $this->calculator->get_revenue_by_month( 12 );
+            $forecast   = $this->forecaster->forecast_mrr( 6 );
+            $daily_heat = $this->calculator->get_daily_revenue( 35 );
+
+            foreach ( $growth as $month => $row ) {
+                $active_count += (int) $row['net'];
+                unset( $month );
+            }
         }
 
         foreach ( $forecast as $row ) {
@@ -90,9 +133,12 @@ class AnalyticsDashboardPage extends BasePage {
                     $this->create_url_button( __( 'Cohort Analysis', 'subscriptionpro' ), $this->get_page_url( 'cohort-analysis' ), 'secondary', 'fa-solid fa-table-cells' ),
                 ],
             ],
-            'data'      => [
-                ...$analytics_notices,
+            'data'      => $this->prepend_soft_gated_module_notice(
+                'reports_analytics',
+                __( 'Reports & Analytics', 'subscriptionpro' ),
                 [
+                    ...$analytics_notices,
+                    [
                     'type'  => 'section',
                     'title' => __( 'KPI Snapshot', 'subscriptionpro' ),
                     'icon'  => 'fa-solid fa-gauge-high',
@@ -248,8 +294,9 @@ class AnalyticsDashboardPage extends BasePage {
                             ],
                         ],
                     ],
-                ],
-            ],
+                    ],
+                ]
+            ),
         ];
     }
 

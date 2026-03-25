@@ -207,7 +207,7 @@ abstract class BasePage {
      * @param  int|string $timestamp  Unix timestamp or UTC MySQL datetime string.
      * @return string
      */
-    protected function format_time_ago( int|string $timestamp ): string {
+    protected function format_time_ago( $timestamp ): string {
         if ( ! $timestamp ) { return __( 'Never', 'subscriptionpro' ); }
 
         if ( is_string( $timestamp ) ) {
@@ -417,6 +417,87 @@ abstract class BasePage {
                 ],
             ],
         ];
+    }
+
+    /**
+     * Prepend a premium-module notice to a module dashboard/landing page when
+     * the current license tier does not include that module.
+     *
+     * Soft-gated modules still render normally for free users, but the page
+     * should clearly state that write actions are disabled on the free tier.
+     *
+     * @param string $module_id    Registered module slug.
+     * @param string $module_name  Human-readable module name.
+     * @param array  $data         Existing page data array.
+     * @return array
+     */
+    protected function prepend_soft_gated_module_notice( string $module_id, string $module_name, array $data ): array {
+        $manager = $this->plugin->modules->get_module_manager();
+
+        if ( ! $manager ) {
+            return $data;
+        }
+
+        $modules = $manager->get_all_modules( true );
+        $module  = $modules[ $module_id ] ?? null;
+
+        if ( ! is_array( $module ) ) {
+            return $data;
+        }
+
+        $license_required = (string) ( $module['license_required'] ?? 'free' );
+        $license_ok       = (bool) ( $module['license_ok'] ?? true );
+
+        if ( 'free' === $license_required || $license_ok ) {
+            return $data;
+        }
+
+        array_unshift(
+            $data,
+            [
+                'type'       => 'alert-box',
+                'alert_type' => 'warning',
+                'title'      => sprintf(
+                    /* translators: %s: module name */
+                    __( '%s is a Premium Module', 'subscriptionpro' ),
+                    $module_name
+                ),
+                'message'    => sprintf(
+                    /* translators: 1: module name, 2: required license tier */
+                    __( 'You are viewing the %1$s dashboard on the free plan. Read access stays available, but saving changes and running mutating actions is disabled until you upgrade to %2$s.', 'subscriptionpro' ),
+                    $module_name,
+                    strtoupper( $license_required )
+                ),
+                'actions'    => [
+                    [
+                        'type'         => 'button',
+                        'text'         => __( 'Upgrade to Pro', 'subscriptionpro' ),
+                        'button_style' => 'primary',
+                        'url'          => $manager->get_upgrade_url(),
+                    ],
+                ],
+            ]
+        );
+
+        return $data;
+    }
+
+    protected function is_soft_gated_module_preview( string $module_id ): bool {
+        $manager = $this->plugin->modules->get_module_manager();
+
+        if ( ! $manager ) {
+            return false;
+        }
+
+        $modules = $manager->get_all_modules( true );
+        $module  = $modules[ $module_id ] ?? null;
+
+        if ( ! is_array( $module ) ) {
+            return false;
+        }
+
+        return 'free' !== (string) ( $module['license_required'] ?? 'free' )
+            && empty( $module['license_ok'] );
     }
 
     protected function row_actions( array $buttons ): array {

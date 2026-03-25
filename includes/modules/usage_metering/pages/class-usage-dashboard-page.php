@@ -25,8 +25,9 @@ class UsageDashboardPage extends BasePage {
     public function get_scheme( $context ): array {
         unset( $context );
 
-        $records         = ( new UsageRecordsTable() )->find_where( [], 5000, 0 );
-        $subscriptions   = ( new SubscriptionsTable() )->find_where( [], 500, 0 );
+        $preview_mode    = $this->is_soft_gated_module_preview( 'usage_metering' );
+        $records         = $preview_mode ? [] : ( new UsageRecordsTable() )->find_where( [], 5000, 0 );
+        $subscriptions   = $preview_mode ? [] : ( new SubscriptionsTable() )->find_where( [], 500, 0 );
         $metric_totals   = [];
         $subscription_map = [];
 
@@ -75,7 +76,21 @@ class UsageDashboardPage extends BasePage {
             $chart_values[] = (int) str_replace( ',', '', (string) $row['total_usage'] );
         }
 
-        if ( empty( $records ) ) {
+        if ( $preview_mode ) {
+            $rows = [
+                [ 'metric' => __( 'API Calls', 'subscriptionpro' ), 'total_usage' => '124500', 'subscribers' => '42' ],
+                [ 'metric' => __( 'Storage GB', 'subscriptionpro' ), 'total_usage' => '3820', 'subscribers' => '27' ],
+                [ 'metric' => __( 'Seats', 'subscriptionpro' ), 'total_usage' => '490', 'subscribers' => '19' ],
+            ];
+            $chart_labels = array_column( $rows, 'metric' );
+            $chart_values = [ 124500, 3820, 490 ];
+            $dashboard_notices[] = [
+                'type'       => 'alert-box',
+                'alert_type' => 'info',
+                'title'      => __( 'Preview Data Shown In Free Mode', 'subscriptionpro' ),
+                'message'    => __( 'This dashboard is showing sample metering data only. Activate Pro to inspect real usage events, unbilled records, and per-metric volume.', 'subscriptionpro' ),
+            ];
+        } elseif ( empty( $records ) ) {
             $dashboard_notices[] = [
                 'type'       => 'alert-box',
                 'alert_type' => 'warning',
@@ -97,9 +112,12 @@ class UsageDashboardPage extends BasePage {
                     $this->create_url_button( __( 'Configure Limits', 'subscriptionpro' ), $this->get_page_url( 'usage-limits' ), 'primary', 'fa-solid fa-ruler-combined' ),
                 ],
             ],
-            'data'      => [
-                ...$dashboard_notices,
+            'data'      => $this->prepend_soft_gated_module_notice(
+                'usage_metering',
+                __( 'Usage Metering', 'subscriptionpro' ),
                 [
+                    ...$dashboard_notices,
+                    [
                     'type'  => 'section',
                     'title' => __( 'Usage Snapshot', 'subscriptionpro' ),
                     'icon'  => 'fa-solid fa-chart-column',
@@ -184,8 +202,9 @@ class UsageDashboardPage extends BasePage {
                             ],
                         ],
                     ],
-                ],
-            ],
+                    ],
+                ]
+            ),
         ];
     }
 }

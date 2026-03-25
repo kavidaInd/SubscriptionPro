@@ -27,15 +27,26 @@ class RevenueReportPage extends BasePage {
     public function get_scheme( $context ): array {
         unset( $context );
 
+        $preview_mode = $this->is_soft_gated_module_preview( 'reports_analytics' );
         $start = isset( $_GET['report_start'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['report_start'] ) ) : gmdate( 'Y-m-01' );
         $end   = isset( $_GET['report_end'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['report_end'] ) ) : gmdate( 'Y-m-t' );
-        $start_dt = new \DateTime( $start . ' 00:00:00', new \DateTimeZone( 'UTC' ) );
-        $end_dt   = new \DateTime( $end . ' 23:59:59', new \DateTimeZone( 'UTC' ) );
-        $plans    = $this->calculator->get_revenue_by_plan( $start_dt, $end_dt );
+        $plans  = [];
         $rows     = [];
         $total    = 0.0;
         $refunds  = 0.0;
         $net      = 0.0;
+
+        if ( $preview_mode ) {
+            $plans = [
+                [ 'name' => 'Starter Monthly', 'gross' => 9400.00, 'refunds' => 220.00, 'net' => 9180.00 ],
+                [ 'name' => 'Growth Annual', 'gross' => 18400.00, 'refunds' => 0.00, 'net' => 18400.00 ],
+                [ 'name' => 'Agency', 'gross' => 12850.00, 'refunds' => 640.00, 'net' => 12210.00 ],
+            ];
+        } else {
+            $start_dt = new \DateTime( $start . ' 00:00:00', new \DateTimeZone( 'UTC' ) );
+            $end_dt   = new \DateTime( $end . ' 23:59:59', new \DateTimeZone( 'UTC' ) );
+            $plans    = $this->calculator->get_revenue_by_plan( $start_dt, $end_dt );
+        }
 
         foreach ( $plans as $plan ) {
             $rows[] = [
@@ -59,12 +70,20 @@ class RevenueReportPage extends BasePage {
                 'title'    => __( 'Revenue Report', 'subscriptionpro' ),
                 'subtitle' => __( 'Revenue by plan across a selected date range, including refunds and net outcome.', 'subscriptionpro' ),
                 'icon'     => 'fa-solid fa-money-bill-trend-up',
-                'actions'  => [
+                'actions'  => $preview_mode ? [] : [
                     $this->create_url_button( __( 'Export CSV', 'subscriptionpro' ), $this->get_export_url( 'csv', $start, $end ), 'secondary', 'fa-solid fa-file-csv' ),
                     $this->create_url_button( __( 'Export JSON', 'subscriptionpro' ), $this->get_export_url( 'json', $start, $end ), 'secondary', 'fa-solid fa-file-code' ),
                 ],
             ],
-            'data'      => [
+            'data'      => array_values(
+                array_filter(
+                    [
+                        $preview_mode ? [
+                            'type'       => 'alert-box',
+                            'alert_type' => 'info',
+                            'title'      => __( 'Preview Data Shown In Free Mode', 'subscriptionpro' ),
+                            'message'    => __( 'This revenue report is showing sample data. Upgrade your license to unlock live revenue reporting and exports.', 'subscriptionpro' ),
+                        ] : null,
                 [
                     'type'  => 'section',
                     'title' => __( 'Export Window', 'subscriptionpro' ),
@@ -134,7 +153,9 @@ class RevenueReportPage extends BasePage {
                         ],
                     ],
                 ],
-            ],
+                    ]
+                )
+            ),
         ];
     }
 

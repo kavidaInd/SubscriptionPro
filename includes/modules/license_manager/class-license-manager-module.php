@@ -406,20 +406,89 @@ class LicenseManagerModule extends AbstractModule {
             'tested'        => isset( $_POST['license_product_tested'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['license_product_tested'] ) ) : '',
         ];
 
+        if ( '' === $data['name'] || '' === $data['version'] ) {
+            wp_safe_redirect(
+                add_query_arg(
+                    [
+                        'page'       => 'subscriptionpro-dashboard',
+                        'ug_page'    => 'license-products',
+                        'save_error' => 'validation',
+                    ],
+                    admin_url( 'admin.php' )
+                )
+            );
+            exit;
+        }
+
         if ( ! empty( $_FILES['license_product_zip']['name'] ) && ! empty( $_FILES['license_product_zip']['tmp_name'] ) ) {
             require_once ABSPATH . 'wp-admin/includes/file.php';
             $upload = wp_handle_upload( $_FILES['license_product_zip'], [ 'test_form' => false ] );
-            if ( empty( $upload['error'] ) && ! empty( $upload['url'] ) ) {
+            if ( ! empty( $upload['error'] ) ) {
+                wp_safe_redirect(
+                    add_query_arg(
+                        [
+                            'page'       => 'subscriptionpro-dashboard',
+                            'ug_page'    => 'license-products',
+                            'save_error' => rawurlencode( sanitize_text_field( (string) $upload['error'] ) ),
+                        ],
+                        admin_url( 'admin.php' )
+                    )
+                );
+                exit;
+            }
+
+            if ( ! empty( $upload['url'] ) ) {
                 $data['download_url'] = esc_url_raw( (string) $upload['url'] );
             }
         }
 
         $product_id = isset( $_POST['license_product_id'] ) ? absint( wp_unslash( (string) $_POST['license_product_id'] ) ) : 0;
+        $data['slug'] = $this->generate_product_slug( $products, (string) $data['name'], (string) $data['slug'], $product_id );
+
         if ( $product_id > 0 ) {
             $products->update( $product_id, $data );
         } else {
-            $products->insert( $data );
+            $product_id = (int) $products->insert( $data );
         }
+
+        wp_safe_redirect(
+            add_query_arg(
+                [
+                    'page'         => 'subscriptionpro-dashboard',
+                    'ug_page'      => 'license-products',
+                    'product_id'   => $product_id,
+                    'saved_product'=> 1,
+                ],
+                admin_url( 'admin.php' )
+            )
+        );
+        exit;
+    }
+
+    private function generate_product_slug( LicenseProductsTable $products, string $name, string $requested_slug, int $product_id ): string {
+        $base_slug = sanitize_title( '' !== trim( $requested_slug ) ? $requested_slug : $name );
+        $base_slug = '' !== $base_slug ? $base_slug : 'product';
+        $slug      = $base_slug;
+        $suffix    = 2;
+
+        while ( $this->product_slug_exists_for_other_product( $products, $slug, $product_id ) ) {
+            $slug = $base_slug . '-' . $suffix;
+            ++$suffix;
+        }
+
+        return $slug;
+    }
+
+    private function product_slug_exists_for_other_product( LicenseProductsTable $products, string $slug, int $product_id ): bool {
+        $matches = $products->find_where( [ 'slug' => $slug ], 5, 0 );
+
+        foreach ( $matches as $match ) {
+            if ( (int) ( $match['id'] ?? 0 ) !== $product_id ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function get_settings_schema(): array {

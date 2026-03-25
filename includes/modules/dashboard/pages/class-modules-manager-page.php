@@ -258,6 +258,7 @@ class ModulesManagerPage extends BasePage {
         $can_remove       = ! $is_builtin && (bool) ( $m['removable'] ?? true );
         $license_required = (string) ( $m['license_required'] ?? 'free' );
         $license_ok       = (bool) ( $m['license_ok']         ?? true );
+        $is_soft_locked   = ! $license_ok && 'pro' === $license_required;
         $upgrade_url      = esc_url( $m['upgrade_url'] ?? 'https://subscriptionpro.net/upgrade' );
 
         $icon       = esc_attr( $m['icon']        ?? 'dashicons-admin-plugins' );
@@ -268,9 +269,7 @@ class ModulesManagerPage extends BasePage {
         $type_label = esc_html( ucfirst( $m['type'] ?? 'feature' ) );
 
         $state = 'inactive';
-        if ( ! $license_ok ) {
-            $state = 'locked';
-        } elseif ( $is_loaded && $is_active ) {
+        if ( $is_loaded && $is_active ) {
             $state = 'active';
         } elseif ( ! $is_loaded && $is_active ) {
             $state = 'error';
@@ -315,19 +314,17 @@ class ModulesManagerPage extends BasePage {
         }
 
         // Status pill
-        if ( $license_ok ) {
-            $status_map = [
-                'active'   => [ 'label' => __( 'Active',     'subscriptionpro' ), 'cls' => 'active'   ],
-                'inactive' => [ 'label' => __( 'Inactive',   'subscriptionpro' ), 'cls' => 'inactive' ],
-                'error'    => [ 'label' => __( 'Not Loaded', 'subscriptionpro' ), 'cls' => 'error'    ],
-            ];
-            $status = $status_map[ $state ] ?? $status_map['inactive'];
-            printf(
-                '<span class="ug-module-status ug-module-status--%s"><span class="ug-module-status-dot"></span>%s</span>',
-                esc_attr( $status['cls'] ),
-                esc_html( $status['label'] )
-            );
-        }
+        $status_map = [
+            'active'   => [ 'label' => __( 'Active',     'subscriptionpro' ), 'cls' => 'active'   ],
+            'inactive' => [ 'label' => __( 'Inactive',   'subscriptionpro' ), 'cls' => 'inactive' ],
+            'error'    => [ 'label' => __( 'Not Loaded', 'subscriptionpro' ), 'cls' => 'error'    ],
+        ];
+        $status = $status_map[ $state ] ?? $status_map['inactive'];
+        printf(
+            '<span class="ug-module-status ug-module-status--%s"><span class="ug-module-status-dot"></span>%s</span>',
+            esc_attr( $status['cls'] ),
+            esc_html( $status['label'] )
+        );
 
         echo '</div>'; // .name-row
         if ( $desc ) {
@@ -342,16 +339,6 @@ class ModulesManagerPage extends BasePage {
             printf(
                 '<span class="ug-module-core-badge">%s</span>',
                 esc_html__( 'Core', 'subscriptionpro' )
-            );
-
-        } elseif ( ! $license_ok ) {
-            // Pro-locked — link to in-plugin comparison page first, then external
-            $in_plugin_url = admin_url( \SubscriptionPro\support\UpgradeManager::UPGRADE_PAGE_URL_PATTERN );
-            printf(
-                '<a href="%s" class="button subscriptionpro-button ug-module-btn ug-module-btn--upgrade">'
-                . '<span class="dashicons dashicons-star-filled"></span>%s</a>',
-                esc_url( $in_plugin_url ),
-                esc_html__( 'See Pro Features', 'subscriptionpro' )
             );
 
         } elseif ( $is_active ) {
@@ -380,6 +367,16 @@ class ModulesManagerPage extends BasePage {
                 esc_attr( $nonce ),
                 esc_attr( $id ),
                 esc_html__( 'Activate', 'subscriptionpro' )
+            );
+        }
+
+        if ( $is_soft_locked ) {
+            $in_plugin_url = admin_url( \SubscriptionPro\support\UpgradeManager::UPGRADE_PAGE_URL_PATTERN );
+            printf(
+                '<a href="%s" class="button subscriptionpro-button ug-module-btn ug-module-btn--upgrade">'
+                . '<span class="dashicons dashicons-star-filled"></span>%s</a>',
+                esc_url( $in_plugin_url ),
+                esc_html__( 'See Pro Features', 'subscriptionpro' )
             );
         }
 
@@ -556,11 +553,10 @@ class ModulesManagerPage extends BasePage {
      * Public so it works as an add_action() callback with no Closure.
      */
     public function print_upload_script(): void {
-        $ajax_url   = wp_json_encode( admin_url( 'admin-ajax.php' ) );
-        $nonce_js   = wp_json_encode( $this->upload_nonce );
-
-        // All translatable strings encoded once — avoids repeated calls in JS
-        $i18n = wp_json_encode( [
+        $script_data = [
+            'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+            'nonce'   => (string) $this->upload_nonce,
+            'i18n'    => [
             'zip_only'    => __( 'Only ZIP files are accepted.',           'subscriptionpro' ),
             'uploading'   => __( 'Uploading…',                             'subscriptionpro' ),
             'installing'  => __( 'Installing…',                            'subscriptionpro' ),
@@ -570,7 +566,8 @@ class ModulesManagerPage extends BasePage {
             'net_up'      => __( 'Network error during upload.',           'subscriptionpro' ),
             'inst_fail'   => __( 'Installation failed.',                   'subscriptionpro' ),
             'net_inst'    => __( 'Network error during installation.',     'subscriptionpro' ),
-        ] );
+            ],
+        ];
         ?>
         <script id="subscriptionpro-module-upload-script">
         (function() {
@@ -588,9 +585,10 @@ class ModulesManagerPage extends BasePage {
             };
 
             /* ── ZIP upload handler ───────────────────────────── */
-            var ajaxUrl = <?php echo $ajax_url; ?>;
-            var nonce   = <?php echo $nonce_js; ?>;
-            var i18n    = <?php echo $i18n; ?>;
+            var config  = <?php echo wp_json_encode( $script_data ); ?>;
+            var ajaxUrl = config.ajaxUrl;
+            var nonce   = config.nonce;
+            var i18n    = config.i18n;
 
             var input  = document.getElementById('module-zip-input');
             var zone   = document.getElementById('module-drop-zone');

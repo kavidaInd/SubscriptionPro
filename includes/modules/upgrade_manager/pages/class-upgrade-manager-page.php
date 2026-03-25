@@ -30,8 +30,8 @@ abstract class UpgradeManagerPage extends BasePage {
             'email'         => (string) ( $status['email'] ?? '' ),
             'expires_at'    => $expiry_raw,
             'expires_label' => $this->format_date_value( $expiry_raw ),
-            'manage_url'    => $manage_url ?: (string) $this->settings->get_option( 'upgrade_manager_billing_portal_url', '' ),
-            'upgrade_url'   => $upgrade_url ?: (string) $this->settings->get_option( 'upgrade_manager_external_upgrade_url', UpgradeManager::EXTERNAL_UPGRADE_URL ),
+            'manage_url'    => $manage_url ?: UpgradeManager::billing_portal_url(),
+            'upgrade_url'   => $upgrade_url ?: UpgradeManager::external_upgrade_url(),
             'data'          => $data,
             'update_delay'  => (int) ( $status['update_delay'] ?? LicenseInfo::FREE_UPDATE_DELAY ),
         ];

@@ -9,7 +9,6 @@ class UpgradeManagerFree extends UpgradeManagerPage {
     public function get_scheme( $context ): array {
         $status         = $this->license_status();
         $locked_modules = $this->free_locked_modules();
-        $nonce          = $this->create_nonce( 'subscriptionpro_admin_nonce' );
 
         return [
             'type'      => 'page',
@@ -21,7 +20,6 @@ class UpgradeManagerFree extends UpgradeManagerPage {
                 'badge'    => $this->status_badge( $status ),
                 'actions'  => [
                     $this->create_url_button( __( 'License Dashboard', 'subscriptionpro' ), $this->get_page_url( 'upgrade-manager' ), 'secondary', 'dashicons-awards' ),
-                    $this->create_ajax_button( __( 'Refresh Status', 'subscriptionpro' ), 'subscriptionpro_upgrade_manager_refresh_status', [], 'secondary', 'dashicons-update' ),
                     $this->create_url_button( __( 'View Pricing', 'subscriptionpro' ), $status['upgrade_url'], 'primary', 'dashicons-external' ),
                 ],
             ],
@@ -58,6 +56,14 @@ class UpgradeManagerFree extends UpgradeManagerPage {
                             'help_text'   => __( 'Use the email address associated with the subscription so activation can be matched correctly.', 'subscriptionpro' ),
                         ],
                     ],
+                    'footer' => [
+                        'type'      => 'button-group',
+                        'alignment' => 'left',
+                        'buttons'   => [
+                            $this->create_ajax_button( __( 'Activate & Validate License', 'subscriptionpro' ), 'subscriptionpro_upgrade_manager_activate_license', [], 'primary', 'dashicons-saved' ),
+                            $this->create_ajax_button( __( 'Refresh Status', 'subscriptionpro' ), 'subscriptionpro_upgrade_manager_refresh_status', [], 'secondary', 'dashicons-update' ),
+                        ],
+                    ],
                 ],
                 [
                     'type'    => 'grid',
@@ -88,18 +94,7 @@ class UpgradeManagerFree extends UpgradeManagerPage {
                     ],
                 ],
             ],
-            'form'      => [
-                'enable' => true,
-                'id'     => 'upgrade-manager-activate-form',
-                'ajax'   => true,
-                'action' => 'subscriptionpro_upgrade_manager_activate_license',
-                'nonce'  => $nonce,
-                'submit' => [
-                    'text'         => __( 'Activate & Validate License', 'subscriptionpro' ),
-                    'button_style' => 'primary',
-                    'icon'         => 'dashicons-saved',
-                ],
-            ],
+            'form'      => [ 'enable' => false ],
         ];
     }
 }

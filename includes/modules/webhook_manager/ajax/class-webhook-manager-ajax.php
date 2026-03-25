@@ -31,6 +31,7 @@ class WebhookManagerAjax extends AbstractAjaxHandler {
 
     public function handle_save_webhook(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'webhook_manager', __( 'Webhook Manager', 'subscriptionpro' ), __( 'save webhook endpoints', 'subscriptionpro' ) );
 
         $webhook_id = isset( $_POST['webhook_id'] ) ? absint( wp_unslash( (string) $_POST['webhook_id'] ) ) : 0;
         $events     = isset( $_POST['events'] ) ? wp_unslash( $_POST['events'] ) : [];
@@ -83,6 +84,7 @@ class WebhookManagerAjax extends AbstractAjaxHandler {
 
     public function handle_send_test_webhook(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'webhook_manager', __( 'Webhook Manager', 'subscriptionpro' ), __( 'send test webhooks', 'subscriptionpro' ) );
 
         $webhook_id = isset( $_POST['webhook_id'] ) ? absint( wp_unslash( (string) $_POST['webhook_id'] ) ) : 0;
         $module     = $this->plugin->modules->get( 'webhook_manager' );
@@ -115,6 +117,7 @@ class WebhookManagerAjax extends AbstractAjaxHandler {
 
     public function handle_retry_webhook(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'webhook_manager', __( 'Webhook Manager', 'subscriptionpro' ), __( 'retry webhook deliveries', 'subscriptionpro' ) );
 
         $delivery_id = isset( $_POST['delivery_id'] ) ? absint( wp_unslash( (string) $_POST['delivery_id'] ) ) : 0;
         $delivery    = ( new WebhookDeliveriesTable() )->find( $delivery_id );

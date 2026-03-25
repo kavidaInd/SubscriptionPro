@@ -24,8 +24,41 @@ class ReferralsPage extends BasePage {
     public function get_scheme( $context ): array {
         unset( $context );
 
-        $referrals = ( new AffiliateReferralsTable() )->find_where( [], 500, 0 );
-        $rows      = [];
+        $preview_mode = $this->is_soft_gated_module_preview( 'affiliate_system' );
+        $referrals    = $preview_mode ? [] : ( new AffiliateReferralsTable() )->find_where( [], 500, 0 );
+        $rows         = [];
+
+        if ( $preview_mode ) {
+            $rows = [
+                [
+                    'affiliate'    => 'A-104',
+                    'invoice'      => 'INV-24018',
+                    'subscription' => 'SUB-1008',
+                    'amount'       => '$120.00',
+                    'status'       => [ 'content' => __( 'Approved', 'subscriptionpro' ), 'class' => 'success' ],
+                    'created'      => '2026-03-04 10:20',
+                    'actions'      => '—',
+                ],
+                [
+                    'affiliate'    => 'A-118',
+                    'invoice'      => 'INV-24031',
+                    'subscription' => 'SUB-1022',
+                    'amount'       => '$84.00',
+                    'status'       => [ 'content' => __( 'Pending', 'subscriptionpro' ), 'class' => 'warning' ],
+                    'created'      => '2026-03-07 08:10',
+                    'actions'      => '—',
+                ],
+                [
+                    'affiliate'    => 'A-127',
+                    'invoice'      => 'INV-24056',
+                    'subscription' => 'SUB-1041',
+                    'amount'       => '$140.00',
+                    'status'       => [ 'content' => __( 'Paid', 'subscriptionpro' ), 'class' => 'success' ],
+                    'created'      => '2026-03-11 17:42',
+                    'actions'      => '—',
+                ],
+            ];
+        }
 
         foreach ( $referrals as $referral ) {
             $rows[] = [
@@ -64,7 +97,15 @@ class ReferralsPage extends BasePage {
                 'subtitle' => __( 'Inspect every commission record, review the pending queue, and promote mature referrals into the approved state when needed.', 'subscriptionpro' ),
                 'icon'     => 'fa-solid fa-arrow-trend-up',
             ],
-            'data'      => [
+            'data'      => array_values(
+                array_filter(
+                    [
+                        $preview_mode ? [
+                            'type'       => 'alert-box',
+                            'alert_type' => 'info',
+                            'title'      => __( 'Preview Data Shown In Free Mode', 'subscriptionpro' ),
+                            'message'    => __( 'This referrals queue is showing sample commission records. Upgrade your license to unlock live affiliate referrals.', 'subscriptionpro' ),
+                        ] : null,
                 [
                     'type'  => 'section',
                     'title' => __( 'Referral Queue', 'subscriptionpro' ),
@@ -89,7 +130,9 @@ class ReferralsPage extends BasePage {
                         ],
                     ],
                 ],
-            ],
+                    ]
+                )
+            ),
         ];
     }
 }

@@ -40,16 +40,13 @@ class DashboardContributor {
         $modules        = $module_manager ? $module_manager->get_all_modules() : [];
         $pages          = Admin::get_instance( $this->plugin )->get_pages();
 
-        $total_modules  = count( $modules );
-        $active_modules = count( array_filter( $modules, static fn( array $module ): bool => ! empty( $module['is_active'] ) ) );
-        $core_modules   = count( array_filter( $modules, static fn( array $module ): bool => ( $module['type'] ?? '' ) === 'core' ) );
-        $custom_modules = count( array_filter( $modules, static fn( array $module ): bool => empty( $module['is_builtin'] ) ) );
-        $gateway_count  = count(
-            array_filter(
-                $modules,
-                static fn( array $module ): bool => ! empty( $module['is_active'] ) && str_starts_with( (string) ( $module['id'] ?? '' ), 'gateway_' )
-            )
-        );
+        $total_modules        = count( $modules );
+        $active_modules       = count( array_filter( $modules, static fn( array $module ): bool => ! empty( $module['is_active'] ) ) );
+        $core_modules         = count( array_filter( $modules, static fn( array $module ): bool => ( $module['type'] ?? '' ) === 'core' ) );
+        $custom_modules       = count( array_filter( $modules, static fn( array $module ): bool => empty( $module['is_builtin'] ) ) );
+        $gateway_metrics      = $this->get_gateway_metrics();
+        $enabled_gateway_count = $gateway_metrics['enabled'];
+        $available_gateway_count = $gateway_metrics['available'];
 
         do_action(
             'subscriptionpro_dashboard_register_stat',
@@ -98,50 +95,16 @@ class DashboardContributor {
             [
                 'id'       => 'stat-active-gateways',
                 'title'    => __( 'Active Gateways', 'subscriptionpro' ),
-                'value'    => $gateway_count,
+                'value'    => $enabled_gateway_count,
                 'format'   => 'number',
                 'icon'     => 'fa-solid fa-credit-card',
-                'class'    => $gateway_count > 0 ? 'success' : 'warning',
+                'class'    => $enabled_gateway_count > 0 ? 'success' : 'warning',
                 'priority' => 4,
                 'span'     => 3,
             ]
         );
 
-        if ( $total_modules > 0 ) {
-            do_action(
-                'subscriptionpro_dashboard_register_coverage',
-                [
-                    'id'       => 'coverage-module-activation',
-                    'title'    => __( 'Module Activation', 'subscriptionpro' ),
-                    'value'    => $active_modules,
-                    'max'      => $total_modules,
-                    'status'   => $active_modules === $total_modules ? 'success' : 'info',
-                    'label'    => sprintf(
-                        /* translators: 1: active modules, 2: total modules */
-                        __( '%1$d of %2$d modules active', 'subscriptionpro' ),
-                        $active_modules,
-                        $total_modules
-                    ),
-                    'priority' => 1,
-                ]
-            );
-        }
-
-        if ( $gateway_count > 0 ) {
-            do_action(
-                'subscriptionpro_dashboard_register_coverage',
-                [
-                    'id'       => 'coverage-gateway-readiness',
-                    'title'    => __( 'Billing Gateway Readiness', 'subscriptionpro' ),
-                    'value'    => $gateway_count,
-                    'max'      => max( 1, count( array_filter( $modules, static fn( array $module ): bool => str_starts_with( (string) ( $module['id'] ?? '' ), 'gateway_' ) ) ) ),
-                    'status'   => 'success',
-                    'label'    => __( 'At least one payment path is available to customers.', 'subscriptionpro' ),
-                    'priority' => 2,
-                ]
-            );
-        }
-
+      
         foreach ( $this->build_status_items( $modules ) as $status_item ) {
             do_action( 'subscriptionpro_dashboard_register_status', $status_item );
         }
@@ -150,7 +113,7 @@ class DashboardContributor {
             do_action( 'subscriptionpro_dashboard_register_tile', $tile );
         }
 
-        foreach ( $this->build_recommendations( $modules, $gateway_count ) as $recommendation ) {
+        foreach ( $this->build_recommendations( $modules, $enabled_gateway_count ) as $recommendation ) {
             do_action( 'subscriptionpro_dashboard_register_recommendation', $recommendation );
         }
 
@@ -259,6 +222,55 @@ class DashboardContributor {
             ];
         }
 
+        if ( empty( $recommendations ) ) {
+            $recommendations[] = [
+                'title'        => __( 'Platform Looks Healthy', 'subscriptionpro' ),
+                'description'  => __( 'Your core billing setup checks are passing. Use this space to periodically review modules, payment gateways, and the subscriber portal as your catalog grows.', 'subscriptionpro' ),
+                'priority'     => 'low',
+                'action'       => admin_url( 'admin.php?page=subscriptionpro-dashboard&ug_page=modules-manager' ),
+                'action_label' => __( 'Review Modules', 'subscriptionpro' ),
+            ];
+        }
+
         return $recommendations;
+    }
+
+    private function get_gateway_metrics(): array {
+        $module = $this->plugin->modules->get( 'payment_gateways' );
+
+        if ( ! $module || ! method_exists( $module, 'get_provider_definitions' ) || ! method_exists( $module, 'is_provider_allowed' ) ) {
+            return [
+                'enabled'   => 0,
+                'available' => 0,
+            ];
+        }
+
+        $billing     = $this->plugin->settings->get_module_settings( 'billing' );
+        $definitions = (array) $module->get_provider_definitions();
+        $enabled     = 0;
+        $available   = 0;
+
+        foreach ( $definitions as $provider_id => $definition ) {
+            if ( ! is_array( $definition ) ) {
+                continue;
+            }
+
+            if ( ! $module->is_provider_allowed( (string) $provider_id ) ) {
+                continue;
+            }
+
+            ++$available;
+
+            $toggle_key = (string) ( $definition['toggle_key'] ?? '' );
+
+            if ( '' !== $toggle_key && ! empty( $billing[ $toggle_key ] ) ) {
+                ++$enabled;
+            }
+        }
+
+        return [
+            'enabled'   => $enabled,
+            'available' => $available,
+        ];
     }
 }

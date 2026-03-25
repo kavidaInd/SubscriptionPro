@@ -10,6 +10,7 @@
   "builtin": true,
   "autoload": true,
   "priority": 190,
+  "license_required": "pro",
   "class": "SubscriptionPro\\modules\\support_tickets\\SupportTicketsModule",
   "dependencies": [
     "billing_core",

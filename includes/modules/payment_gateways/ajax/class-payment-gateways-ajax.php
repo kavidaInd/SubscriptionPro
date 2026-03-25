@@ -8,6 +8,7 @@
 namespace SubscriptionPro\modules\payment_gateways\ajax;
 
 use SubscriptionPro\modules\core\AbstractAjaxHandler;
+use SubscriptionPro\modules\payment_gateways\PaymentGatewaysModule;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -26,13 +27,14 @@ class PaymentGatewaysAjax extends AbstractAjaxHandler {
 	}
 
 	public function handle_save_settings(): void {
-		$data = $this->sanitize_fields( (array) wp_unslash( $_POST ), $this->get_settings_schema() );
+		$raw_post = (array) wp_unslash( $_POST );
+		$data     = $this->sanitize_fields( $raw_post, $this->get_settings_schema() );
 
-		if ( ! $this->plugin->settings->save_module_settings( 'billing', $this->build_billing_payload( $data ) ) ) {
+		if ( ! $this->plugin->settings->save_module_settings( 'billing', $this->build_billing_payload( $data, $raw_post ) ) ) {
 			$this->send_error( __( 'Failed to save payment gateway settings.', 'subscriptionpro' ), 500, 'save_failed' );
 		}
 
-		foreach ( $this->build_module_payloads( $data ) as $module_id => $payload ) {
+		foreach ( $this->build_module_payloads( $data, $raw_post ) as $module_id => $payload ) {
 			$this->plugin->settings->save_module_settings( $module_id, $payload );
 		}
 
@@ -59,6 +61,7 @@ class PaymentGatewaysAjax extends AbstractAjaxHandler {
 			'billing_gateway_mollie_enabled'           => [ 'type' => 'bool', 'default' => false ],
 			'billing_gateway_adyen_enabled'            => [ 'type' => 'bool', 'default' => false ],
 			'billing_gateway_alipay_enabled'           => [ 'type' => 'bool', 'default' => false ],
+			'billing_gateway_amazon_pay_enabled'       => [ 'type' => 'bool', 'default' => false ],
 			'billing_gateway_square_enabled'           => [ 'type' => 'bool', 'default' => false ],
 			'stripe_secret_key'                        => [ 'type' => 'text', 'default' => '' ],
 			'stripe_publishable_key'                   => [ 'type' => 'text', 'default' => '' ],
@@ -90,6 +93,12 @@ class PaymentGatewaysAjax extends AbstractAjaxHandler {
 			'alipay_merchant_private_key'              => [ 'type' => 'textarea', 'default' => '' ],
 			'alipay_alipay_public_key'                 => [ 'type' => 'textarea', 'default' => '' ],
 			'alipay_environment'                       => [ 'type' => 'select', 'default' => 'sandbox', 'options' => [ 'sandbox', 'live' ] ],
+			'amazon_pay_merchant_id'                   => [ 'type' => 'text', 'default' => '' ],
+			'amazon_pay_store_id'                      => [ 'type' => 'text', 'default' => '' ],
+			'amazon_pay_public_key_id'                 => [ 'type' => 'text', 'default' => '' ],
+			'amazon_pay_private_key'                   => [ 'type' => 'textarea', 'default' => '' ],
+			'amazon_pay_region'                        => [ 'type' => 'select', 'default' => 'us', 'options' => [ 'us', 'eu', 'jp' ] ],
+			'amazon_pay_sandbox_mode'                  => [ 'type' => 'bool', 'default' => true ],
 			'square_access_token'                      => [ 'type' => 'text', 'default' => '' ],
 			'square_application_id'                    => [ 'type' => 'text', 'default' => '' ],
 			'square_location_id'                       => [ 'type' => 'text', 'default' => '' ],
@@ -100,76 +109,129 @@ class PaymentGatewaysAjax extends AbstractAjaxHandler {
 		];
 	}
 
-	private function build_billing_payload( array $data ): array {
+	private function build_billing_payload( array $data, array $raw_post ): array {
+		$current = $this->plugin->settings->get_module_settings( 'billing' );
+		$payload = [];
+
+		foreach ( $this->get_billing_toggle_keys() as $key ) {
+			$payload[ $key ] = $this->resolve_billing_toggle( $key, $data, $raw_post, $current );
+		}
+
+		return $payload;
+	}
+
+	private function resolve_billing_toggle( string $key, array $data, array $raw_post, array $current ): bool {
+		if ( ! $this->payment_gateways_module()->is_toggle_allowed( $key ) ) {
+			return false;
+		}
+
+		if ( array_key_exists( $key, $raw_post ) ) {
+			return (bool) ( $data[ $key ] ?? false );
+		}
+
+		return ! empty( $current[ $key ] );
+	}
+
+	private function build_module_payloads( array $data, array $raw_post ): array {
+		$stripe_current     = $this->plugin->settings->get_module_settings( 'stripe' );
+		$paypal_current     = $this->plugin->settings->get_module_settings( 'paypal' );
+		$paddle_current     = $this->plugin->settings->get_module_settings( 'paddle' );
+		$razorpay_current   = $this->plugin->settings->get_module_settings( 'razorpay' );
+		$mollie_current     = $this->plugin->settings->get_module_settings( 'mollie' );
+		$adyen_current      = $this->plugin->settings->get_module_settings( 'adyen' );
+		$alipay_current     = $this->plugin->settings->get_module_settings( 'alipay' );
+		$amazon_pay_current = $this->plugin->settings->get_module_settings( 'amazon_pay' );
+		$square_current     = $this->plugin->settings->get_module_settings( 'square' );
+		$manual_current     = $this->plugin->settings->get_module_settings( 'manual' );
+
 		return [
-			'billing_gateway_manual_enabled'   => (bool) ( $data['billing_gateway_manual_enabled'] ?? false ),
-			'billing_gateway_stripe_enabled'   => (bool) ( $data['billing_gateway_stripe_enabled'] ?? false ),
-			'billing_gateway_paypal_enabled'   => (bool) ( $data['billing_gateway_paypal_enabled'] ?? false ),
-			'billing_gateway_paddle_enabled'   => (bool) ( $data['billing_gateway_paddle_enabled'] ?? false ),
-			'billing_gateway_razorpay_enabled' => (bool) ( $data['billing_gateway_razorpay_enabled'] ?? false ),
-			'billing_gateway_mollie_enabled'   => (bool) ( $data['billing_gateway_mollie_enabled'] ?? false ),
-			'billing_gateway_adyen_enabled'    => (bool) ( $data['billing_gateway_adyen_enabled'] ?? false ),
-			'billing_gateway_alipay_enabled'   => (bool) ( $data['billing_gateway_alipay_enabled'] ?? false ),
-			'billing_gateway_square_enabled'   => (bool) ( $data['billing_gateway_square_enabled'] ?? false ),
+			'stripe'  => [
+				'stripe_secret_key'               => (string) $this->resolve_module_field( 'stripe_secret_key', $data, $raw_post, $stripe_current, '' ),
+				'stripe_publishable_key'          => (string) $this->resolve_module_field( 'stripe_publishable_key', $data, $raw_post, $stripe_current, '' ),
+				'stripe_webhook_secret'           => (string) $this->resolve_module_field( 'stripe_webhook_secret', $data, $raw_post, $stripe_current, '' ),
+				'stripe_mode'                     => (string) $this->resolve_module_field( 'stripe_mode', $data, $raw_post, $stripe_current, 'test' ),
+				'stripe_tax_enabled'              => (bool) $this->resolve_module_field( 'stripe_tax_enabled', $data, $raw_post, $stripe_current, false ),
+				'stripe_express_checkout_enabled' => (bool) $this->resolve_module_field( 'stripe_express_checkout_enabled', $data, $raw_post, $stripe_current, false ),
+			],
+			'paypal'  => [
+				'paypal_client_id'             => (string) $this->resolve_module_field( 'paypal_client_id', $data, $raw_post, $paypal_current, '' ),
+				'paypal_client_secret'         => (string) $this->resolve_module_field( 'paypal_client_secret', $data, $raw_post, $paypal_current, '' ),
+				'paypal_sandbox_mode'          => (bool) $this->resolve_module_field( 'paypal_sandbox_mode', $data, $raw_post, $paypal_current, true ),
+				'paypal_webhook_id'            => (string) $this->resolve_module_field( 'paypal_webhook_id', $data, $raw_post, $paypal_current, '' ),
+				'paypal_smart_buttons_enabled' => (bool) $this->resolve_module_field( 'paypal_smart_buttons_enabled', $data, $raw_post, $paypal_current, true ),
+			],
+			'paddle'  => [
+				'paddle_seller_id'      => (string) $this->resolve_module_field( 'paddle_seller_id', $data, $raw_post, $paddle_current, '' ),
+				'paddle_api_key'        => (string) $this->resolve_module_field( 'paddle_api_key', $data, $raw_post, $paddle_current, '' ),
+				'paddle_client_token'   => (string) $this->resolve_module_field( 'paddle_client_token', $data, $raw_post, $paddle_current, '' ),
+				'paddle_webhook_secret' => (string) $this->resolve_module_field( 'paddle_webhook_secret', $data, $raw_post, $paddle_current, '' ),
+				'paddle_sandbox_mode'   => (bool) $this->resolve_module_field( 'paddle_sandbox_mode', $data, $raw_post, $paddle_current, true ),
+			],
+			'razorpay' => [
+				'razorpay_key_id'         => (string) $this->resolve_module_field( 'razorpay_key_id', $data, $raw_post, $razorpay_current, '' ),
+				'razorpay_key_secret'     => (string) $this->resolve_module_field( 'razorpay_key_secret', $data, $raw_post, $razorpay_current, '' ),
+				'razorpay_webhook_secret' => (string) $this->resolve_module_field( 'razorpay_webhook_secret', $data, $raw_post, $razorpay_current, '' ),
+			],
+			'mollie'  => [ 'mollie_api_key' => (string) $this->resolve_module_field( 'mollie_api_key', $data, $raw_post, $mollie_current, '' ) ],
+			'adyen'   => [
+				'adyen_api_key'          => (string) $this->resolve_module_field( 'adyen_api_key', $data, $raw_post, $adyen_current, '' ),
+				'adyen_client_key'       => (string) $this->resolve_module_field( 'adyen_client_key', $data, $raw_post, $adyen_current, '' ),
+				'adyen_merchant_account' => (string) $this->resolve_module_field( 'adyen_merchant_account', $data, $raw_post, $adyen_current, '' ),
+				'adyen_environment'      => (string) $this->resolve_module_field( 'adyen_environment', $data, $raw_post, $adyen_current, 'test' ),
+				'adyen_webhook_hmac_key' => (string) $this->resolve_module_field( 'adyen_webhook_hmac_key', $data, $raw_post, $adyen_current, '' ),
+			],
+			'alipay' => [
+				'alipay_app_id'               => (string) $this->resolve_module_field( 'alipay_app_id', $data, $raw_post, $alipay_current, '' ),
+				'alipay_seller_id'            => (string) $this->resolve_module_field( 'alipay_seller_id', $data, $raw_post, $alipay_current, '' ),
+				'alipay_merchant_private_key' => (string) $this->resolve_module_field( 'alipay_merchant_private_key', $data, $raw_post, $alipay_current, '' ),
+				'alipay_alipay_public_key'    => (string) $this->resolve_module_field( 'alipay_alipay_public_key', $data, $raw_post, $alipay_current, '' ),
+				'alipay_environment'          => (string) $this->resolve_module_field( 'alipay_environment', $data, $raw_post, $alipay_current, 'sandbox' ),
+			],
+			'amazon_pay' => [
+				'amazon_pay_merchant_id'  => (string) $this->resolve_module_field( 'amazon_pay_merchant_id', $data, $raw_post, $amazon_pay_current, '' ),
+				'amazon_pay_store_id'     => (string) $this->resolve_module_field( 'amazon_pay_store_id', $data, $raw_post, $amazon_pay_current, '' ),
+				'amazon_pay_public_key_id'=> (string) $this->resolve_module_field( 'amazon_pay_public_key_id', $data, $raw_post, $amazon_pay_current, '' ),
+				'amazon_pay_private_key'  => (string) $this->resolve_module_field( 'amazon_pay_private_key', $data, $raw_post, $amazon_pay_current, '' ),
+				'amazon_pay_region'       => (string) $this->resolve_module_field( 'amazon_pay_region', $data, $raw_post, $amazon_pay_current, 'us' ),
+				'amazon_pay_sandbox_mode' => (bool) $this->resolve_module_field( 'amazon_pay_sandbox_mode', $data, $raw_post, $amazon_pay_current, true ),
+			],
+			'square'  => [
+				'square_access_token'          => (string) $this->resolve_module_field( 'square_access_token', $data, $raw_post, $square_current, '' ),
+				'square_application_id'        => (string) $this->resolve_module_field( 'square_application_id', $data, $raw_post, $square_current, '' ),
+				'square_location_id'           => (string) $this->resolve_module_field( 'square_location_id', $data, $raw_post, $square_current, '' ),
+				'square_environment'           => (string) $this->resolve_module_field( 'square_environment', $data, $raw_post, $square_current, 'sandbox' ),
+				'square_webhook_signature_key' => (string) $this->resolve_module_field( 'square_webhook_signature_key', $data, $raw_post, $square_current, '' ),
+			],
+			'manual'  => [
+				'manual_payment_instructions_html'         => wp_kses_post( (string) $this->resolve_module_field( 'manual_payment_instructions_html', $data, $raw_post, $manual_current, '' ) ),
+				'manual_payment_confirmation_template_key' => sanitize_key( (string) $this->resolve_module_field( 'manual_payment_confirmation_template_key', $data, $raw_post, $manual_current, 'manual_payment_pending' ) ),
+			],
 		];
 	}
 
-	private function build_module_payloads( array $data ): array {
-		return [
-			'stripe'  => [
-				'stripe_secret_key'               => (string) ( $data['stripe_secret_key'] ?? '' ),
-				'stripe_publishable_key'          => (string) ( $data['stripe_publishable_key'] ?? '' ),
-				'stripe_webhook_secret'           => (string) ( $data['stripe_webhook_secret'] ?? '' ),
-				'stripe_mode'                     => (string) ( $data['stripe_mode'] ?? 'test' ),
-				'stripe_tax_enabled'              => (bool) ( $data['stripe_tax_enabled'] ?? false ),
-				'stripe_express_checkout_enabled' => (bool) ( $data['stripe_express_checkout_enabled'] ?? false ),
-			],
-			'paypal'  => [
-				'paypal_client_id'             => (string) ( $data['paypal_client_id'] ?? '' ),
-				'paypal_client_secret'         => (string) ( $data['paypal_client_secret'] ?? '' ),
-				'paypal_sandbox_mode'          => (bool) ( $data['paypal_sandbox_mode'] ?? true ),
-				'paypal_webhook_id'            => (string) ( $data['paypal_webhook_id'] ?? '' ),
-				'paypal_smart_buttons_enabled' => (bool) ( $data['paypal_smart_buttons_enabled'] ?? true ),
-			],
-			'paddle'  => [
-				'paddle_seller_id'      => (string) ( $data['paddle_seller_id'] ?? '' ),
-				'paddle_api_key'        => (string) ( $data['paddle_api_key'] ?? '' ),
-				'paddle_client_token'   => (string) ( $data['paddle_client_token'] ?? '' ),
-				'paddle_webhook_secret' => (string) ( $data['paddle_webhook_secret'] ?? '' ),
-				'paddle_sandbox_mode'   => (bool) ( $data['paddle_sandbox_mode'] ?? true ),
-			],
-			'razorpay' => [
-				'razorpay_key_id'         => (string) ( $data['razorpay_key_id'] ?? '' ),
-				'razorpay_key_secret'     => (string) ( $data['razorpay_key_secret'] ?? '' ),
-				'razorpay_webhook_secret' => (string) ( $data['razorpay_webhook_secret'] ?? '' ),
-			],
-			'mollie'  => [ 'mollie_api_key' => (string) ( $data['mollie_api_key'] ?? '' ) ],
-			'adyen'   => [
-				'adyen_api_key'          => (string) ( $data['adyen_api_key'] ?? '' ),
-				'adyen_client_key'       => (string) ( $data['adyen_client_key'] ?? '' ),
-				'adyen_merchant_account' => (string) ( $data['adyen_merchant_account'] ?? '' ),
-				'adyen_environment'      => (string) ( $data['adyen_environment'] ?? 'test' ),
-				'adyen_webhook_hmac_key' => (string) ( $data['adyen_webhook_hmac_key'] ?? '' ),
-			],
-			'alipay' => [
-				'alipay_app_id'               => (string) ( $data['alipay_app_id'] ?? '' ),
-				'alipay_seller_id'            => (string) ( $data['alipay_seller_id'] ?? '' ),
-				'alipay_merchant_private_key' => (string) ( $data['alipay_merchant_private_key'] ?? '' ),
-				'alipay_alipay_public_key'    => (string) ( $data['alipay_alipay_public_key'] ?? '' ),
-				'alipay_environment'          => (string) ( $data['alipay_environment'] ?? 'sandbox' ),
-			],
-			'square'  => [
-				'square_access_token'          => (string) ( $data['square_access_token'] ?? '' ),
-				'square_application_id'        => (string) ( $data['square_application_id'] ?? '' ),
-				'square_location_id'           => (string) ( $data['square_location_id'] ?? '' ),
-				'square_environment'           => (string) ( $data['square_environment'] ?? 'sandbox' ),
-				'square_webhook_signature_key' => (string) ( $data['square_webhook_signature_key'] ?? '' ),
-			],
-			'manual'  => [
-				'manual_payment_instructions_html'         => wp_kses_post( (string) ( $data['manual_payment_instructions_html'] ?? '' ) ),
-				'manual_payment_confirmation_template_key' => sanitize_key( (string) ( $data['manual_payment_confirmation_template_key'] ?? 'manual_payment_pending' ) ),
-			],
-		];
+	private function resolve_module_field( string $key, array $data, array $raw_post, array $current, $default ) {
+		if ( array_key_exists( $key, $raw_post ) ) {
+			return $data[ $key ] ?? $default;
+		}
+
+		return $current[ $key ] ?? $default;
+	}
+
+	/**
+	 * @return string[]
+	 */
+	private function get_billing_toggle_keys(): array {
+		return $this->payment_gateways_module()->get_billing_gateway_toggle_keys();
+	}
+
+	private function payment_gateways_module(): PaymentGatewaysModule {
+		$module = $this->plugin->modules->get( 'payment_gateways' );
+
+		if ( ! $module instanceof PaymentGatewaysModule ) {
+			throw new \RuntimeException( 'Payment gateways module is not available.' );
+		}
+
+		return $module;
 	}
 
 }

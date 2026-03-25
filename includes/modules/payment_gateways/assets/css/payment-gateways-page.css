@@ -1,0 +1,123 @@
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card {
+    min-height: 156px;
+    background: var(--ug-bg-primary);
+    border-color: var(--ug-border);
+    border-radius: var(--ug-radius-lg);
+    box-shadow: var(--ug-shadow-xs);
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+    cursor: pointer;
+}
+
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card:hover {
+    transform: translateY(-1px);
+    background: var(--ug-bg-secondary);
+}
+
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card:focus-visible {
+    outline: 0;
+    box-shadow: var(--ug-shadow-focus);
+}
+
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card.is-active {
+    border-color: var(--ug-primary);
+    background: linear-gradient(180deg, rgba(14, 165, 233, 0.04) 0%, var(--ug-bg-primary) 100%);
+    box-shadow: var(--ug-shadow-xs);
+}
+
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card.is-inactive {
+    opacity: 1;
+}
+
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card.is-locked {
+    border-style: dashed;
+    background: var(--ug-bg-secondary);
+    cursor: not-allowed;
+}
+
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card.is-locked:hover {
+    transform: none;
+    background: var(--ug-bg-secondary);
+}
+
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card .subscriptionpro-card-header {
+    padding-bottom: 4px;
+}
+
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card .subscriptionpro-card-title {
+    font-size: 15px;
+}
+
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card__description {
+    margin: 0;
+    color: var(--ug-text-secondary, var(--ug-gray));
+    line-height: 1.45;
+    min-height: 0;
+    font-size: 13px;
+}
+
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card__meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    margin: 0 0 10px;
+}
+
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card__status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--ug-border);
+    background: var(--ug-bg-secondary);
+    color: var(--ug-text-secondary, var(--ug-gray));
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card.is-active .subscriptionpro-gateway-activation-card__status {
+    border-color: rgba(14, 165, 233, 0.18);
+    background: rgba(14, 165, 233, 0.08);
+    color: var(--ug-primary);
+}
+
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card.is-locked .subscriptionpro-gateway-activation-card__status {
+    border-color: rgba(245, 158, 11, 0.18);
+    background: rgba(245, 158, 11, 0.08);
+    color: #b45309;
+}
+
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card .subscriptionpro-form-field {
+    margin-bottom: 0;
+}
+
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card .subscriptionpro-field-label {
+    font-weight: 700;
+    color: #203250;
+}
+
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card__control,
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card .subscriptionpro-gateway-activation-card__control,
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card .subscriptionpro-form-field.subscriptionpro-gateway-activation-card__control,
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card .subscriptionpro-form-field:has(.subscriptionpro-toggle-input),
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card .subscriptionpro-toggle,
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card .subscriptionpro-field-label-column,
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card .subscriptionpro-field-control-column,
+.subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card .subscriptionpro-toggle-slider {
+    display: none !important;
+}
+
+@media (max-width: 1200px) {
+    .subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card {
+        min-height: 148px;
+    }
+}
+
+@media (max-width: 782px) {
+    .subscriptionpro-page-no-sidebar .subscriptionpro-gateway-activation-card {
+        min-height: 0;
+    }
+}

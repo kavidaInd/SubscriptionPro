@@ -564,7 +564,6 @@ class Admin{
             'upgrade-manager'            => 'fa-solid fa-crown',
             'upgrade-manager-free'       => 'fa-solid fa-key',
             'upgrade-manager-paid'       => 'fa-solid fa-credit-card',
-            'upgrade-manager-settings'   => 'fa-solid fa-sliders',
             'upgrade'                    => 'fa-solid fa-crown',
             'uptime-monitor'             => 'fa-solid fa-heart-pulse',
             'uptime-monitor-settings'    => 'fa-solid fa-sliders',
@@ -1744,7 +1743,6 @@ class Admin{
             'upgrade-manager'          => [],
             'upgrade-manager-free'     => [],
             'upgrade-manager-paid'     => [],
-            'upgrade-manager-settings' => [],
         ];
 
         // Derive current page ID from ug_page param (the real sub-page ID)

@@ -51,6 +51,7 @@ class TicketAjax extends AbstractAjaxHandler {
 
     public function handle_ticket_create(): void {
         $user_id      = $this->require_dashboard_user();
+        $this->require_module_write_access( 'support_tickets', __( 'Support Tickets', 'subscriptionpro' ), __( 'create tickets', 'subscriptionpro' ) );
         $attachment   = $this->upload_ticket_attachment();
         $attachments  = $attachment ? [ $attachment ] : [];
         $ticket_id    = $this->module()->get_manager()->create_ticket(
@@ -106,6 +107,7 @@ class TicketAjax extends AbstractAjaxHandler {
 
     public function handle_ticket_add_reply(): void {
         $user_id   = $this->require_dashboard_user();
+        $this->require_module_write_access( 'support_tickets', __( 'Support Tickets', 'subscriptionpro' ), __( 'reply to tickets', 'subscriptionpro' ) );
         $ticket_id = isset( $_POST['ticket_id'] ) ? absint( wp_unslash( (string) $_POST['ticket_id'] ) ) : 0;
         $ticket    = $this->module()->get_manager()->get_ticket( $ticket_id );
 
@@ -135,6 +137,7 @@ class TicketAjax extends AbstractAjaxHandler {
 
     public function handle_ticket_upload_attachment(): void {
         $this->require_dashboard_user();
+        $this->require_module_write_access( 'support_tickets', __( 'Support Tickets', 'subscriptionpro' ), __( 'upload ticket attachments', 'subscriptionpro' ) );
         $attachment = $this->upload_ticket_attachment();
 
         if ( empty( $attachment ) ) {
@@ -151,6 +154,7 @@ class TicketAjax extends AbstractAjaxHandler {
 
     public function handle_save_ticket_category(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'support_tickets', __( 'Support Tickets', 'subscriptionpro' ), __( 'save ticket categories', 'subscriptionpro' ) );
 
         $category_id = isset( $_POST['category_id'] ) ? absint( wp_unslash( (string) $_POST['category_id'] ) ) : 0;
         $assignee_id = isset( $_POST['default_assignee'] ) ? absint( wp_unslash( (string) $_POST['default_assignee'] ) ) : 0;
@@ -190,6 +194,7 @@ class TicketAjax extends AbstractAjaxHandler {
 
     public function handle_save_ticket_settings(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'support_tickets', __( 'Support Tickets', 'subscriptionpro' ), __( 'save ticket settings', 'subscriptionpro' ) );
 
         $settings = [
             'support_tickets_auto_close_enabled'      => ! empty( $_POST['support_tickets_auto_close_enabled'] ),
@@ -215,6 +220,7 @@ class TicketAjax extends AbstractAjaxHandler {
 
     public function handle_update_ticket_admin(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'support_tickets', __( 'Support Tickets', 'subscriptionpro' ), __( 'update tickets', 'subscriptionpro' ) );
 
         $ticket_id = isset( $_POST['ticket_id'] ) ? absint( wp_unslash( (string) $_POST['ticket_id'] ) ) : 0;
         $status    = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( (string) $_POST['status'] ) ) : '';
@@ -259,6 +265,7 @@ class TicketAjax extends AbstractAjaxHandler {
 
     public function handle_add_ticket_admin_reply(): void {
         $this->verify_cap( 'manage_options' );
+        $this->require_module_write_access( 'support_tickets', __( 'Support Tickets', 'subscriptionpro' ), __( 'reply to tickets', 'subscriptionpro' ) );
 
         $ticket_id = isset( $_POST['ticket_id'] ) ? absint( wp_unslash( (string) $_POST['ticket_id'] ) ) : 0;
         $content   = isset( $_POST['content'] ) ? wp_kses_post( wp_unslash( (string) $_POST['content'] ) ) : '';

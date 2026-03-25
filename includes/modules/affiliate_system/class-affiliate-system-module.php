@@ -363,6 +363,17 @@ class AffiliateSystemModule extends AbstractModule {
             return;
         }
 
+        $modules = $this->plugin->modules->get_all_modules( true );
+        $meta    = $modules['affiliate_system'] ?? [];
+
+        if ( ! empty( $meta['license_required'] ) && 'free' !== (string) $meta['license_required'] && empty( $meta['license_ok'] ) ) {
+            wp_die(
+                esc_html__( 'Affiliate payout export is available in the premium edition only.', 'subscriptionpro' ),
+                esc_html__( 'Premium Feature', 'subscriptionpro' ),
+                [ 'response' => 403 ]
+            );
+        }
+
         if ( 'csv' !== sanitize_key( wp_unslash( (string) $_GET['subscriptionpro_affiliate_export'] ) ) ) {
             return;
         }

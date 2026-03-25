@@ -24,15 +24,6 @@ class UpgradeManagerModule extends AbstractModule {
     }
 
     public function boot(): void {
-        if ( method_exists( $this->plugin->settings, 'register_settings_schema' ) ) {
-            $this->plugin->settings->register_settings_schema( 'upgrade_manager', 'upgrade_manager_', [
-                'upgrade_manager_show_inline_nudges'   => [ 'type' => 'bool', 'default' => true ],
-                'upgrade_manager_external_upgrade_url' => [ 'type' => 'text', 'default' => \SubscriptionPro\support\UpgradeManager::EXTERNAL_UPGRADE_URL ],
-                'upgrade_manager_billing_portal_url'   => [ 'type' => 'text', 'default' => '' ],
-                'upgrade_manager_support_url'          => [ 'type' => 'text', 'default' => 'https://subscriptionpro.in/' ],
-            ] );
-        }
-
         ( new ajax\UpgradeManagerAjax( $this->plugin ) )->register();
         add_action( 'subscriptionpro_register_admin_pages', [ $this, 'register_pages' ], 100, 1 );
     }
@@ -80,26 +71,13 @@ class UpgradeManagerModule extends AbstractModule {
         ] );
 
         $admin->register_page( [
-            'id'               => 'upgrade-manager-settings',
-            'page_title'       => __( 'License Settings', 'subscriptionpro' ),
-            'menu_title'       => __( 'Settings', 'subscriptionpro' ),
-            'capability'       => 'manage_options',
-            'scheme_callback'  => [ new pages\UpgradeManagerSettings( $this->plugin ), 'get_scheme' ],
-            'parent_id'        => 'upgrade-manager',
-            'priority'         => 103,
-            'group'            => 'System',
-            'icon'             => 'dashicons-admin-settings',
-            'show_free_footer' => false,
-        ] );
-
-        $admin->register_page( [
             'id'               => 'upgrade',
             'page_title'       => __( 'Upgrade', 'subscriptionpro' ),
             'menu_title'       => __( 'Upgrade', 'subscriptionpro' ),
             'capability'       => 'manage_options',
             'scheme_callback'  => [ new pages\UpgradeManagerDashboard( $this->plugin ), 'get_scheme' ],
             'parent_id'        => 'upgrade-manager',
-            'priority'         => 104,
+            'priority'         => 103,
             'group'            => 'System',
             'icon'             => 'dashicons-awards',
             'is_hidden'        => true,

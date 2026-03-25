@@ -537,41 +537,47 @@
             this.addToQueue(formId);
             this.showLoading($form);
 
-            const formData = {};
+            const hasFileInputs = $form.find('input[type="file"]').filter((index, element) => {
+                return !!(element.files && element.files.length) || !!$(element).val();
+            }).length > 0;
 
-            $form.find('input, select, textarea').each((index, element) => {
-                const $element = $(element);
-                const name = $element.attr('name');
-                const type = $element.attr('type');
-                const tagName = element.tagName.toLowerCase();
+            const formData = hasFileInputs ? new window.FormData($form[0]) : {};
 
-                if (!name) return;
+            if (!hasFileInputs) {
+                $form.find('input, select, textarea').each((index, element) => {
+                    const $element = $(element);
+                    const name = $element.attr('name');
+                    const type = $element.attr('type');
+                    const tagName = element.tagName.toLowerCase();
 
-                // Skip internal WP/UG nonce fields — handled explicitly below.
-                // Skip the hidden action field — set explicitly below to guarantee
-                // the correct value even if the loop processes it first.
-                if (name === '_wpnonce' || name === '_subscriptionpro_nonce' ||
-                    name === 'nonce'    || name === 'action') {
-                    return;
-                }
+                    if (!name) return;
 
-                if (type === 'checkbox') {
-                    if (name.endsWith('[]')) {
-                        const cleanName = name.replace('[]', '');
-                        if (!formData[cleanName]) formData[cleanName] = [];
-                        if ($element.is(':checked')) formData[cleanName].push($element.val());
-                    } else {
-                        formData[name] = $element.is(':checked') ? '1' : '0';
+                    // Skip internal WP/UG nonce fields — handled explicitly below.
+                    // Skip the hidden action field — set explicitly below to guarantee
+                    // the correct value even if the loop processes it first.
+                    if (name === '_wpnonce' || name === '_subscriptionpro_nonce' ||
+                        name === 'nonce'    || name === 'action') {
+                        return;
                     }
-                } else if (type === 'radio') {
-                    if ($element.is(':checked')) formData[name] = $element.val();
-                } else if (tagName === 'select' && $element.prop('multiple')) {
-                    formData[name] = $element.val() || [];
-                } else {
-                    const cleanName = name.endsWith('[]') ? name.replace('[]', '') : name;
-                    formData[cleanName] = $element.val();
-                }
-            });
+
+                    if (type === 'checkbox') {
+                        if (name.endsWith('[]')) {
+                            const cleanName = name.replace('[]', '');
+                            if (!formData[cleanName]) formData[cleanName] = [];
+                            if ($element.is(':checked')) formData[cleanName].push($element.val());
+                        } else {
+                            formData[name] = $element.is(':checked') ? '1' : '0';
+                        }
+                    } else if (type === 'radio') {
+                        if ($element.is(':checked')) formData[name] = $element.val();
+                    } else if (tagName === 'select' && $element.prop('multiple')) {
+                        formData[name] = $element.val() || [];
+                    } else {
+                        const cleanName = name.endsWith('[]') ? name.replace('[]', '') : name;
+                        formData[cleanName] = $element.val();
+                    }
+                });
+            }
 
             // ── Action ────────────────────────────────────────────────────────
             // Priority: data-ajax-action attribute → data-action attribute →
@@ -589,15 +595,21 @@
                 this.showMessage('Configuration error: missing AJAX action.', 'error');
                 return;
             }
-            formData.action = action;
-
             // ── Nonce ─────────────────────────────────────────────────────────
             // Read the single nonce field the PHP renderer emits (name="nonce").
             // Setting formData.nonce here prevents AjaxManager.request() from
             // overwriting it with the page-global 'subscriptionpro_admin_nonce' value,
             // which would be a different token from the one the form was rendered with.
             const formNonce = $form.find('input[name="nonce"]').val() || '';
-            formData.nonce  = formNonce || this.ajaxParams.nonce;
+            const resolvedNonce = formNonce || this.ajaxParams.nonce;
+
+            if (hasFileInputs) {
+                formData.set('action', action);
+                formData.set('nonce', resolvedNonce);
+            } else {
+                formData.action = action;
+                formData.nonce  = resolvedNonce;
+            }
 
             if (!this.ajaxManager) {
                 console.error('AJAX Manager not initialized');
@@ -607,7 +619,24 @@
                 return;
             }
 
-            this.ajaxManager.post(this.ajaxParams.ajaxurl, formData)
+            const request = hasFileInputs
+                ? new Promise((resolve, reject) => {
+                    $.ajax({
+                        url: this.ajaxParams.ajaxurl,
+                        type: 'POST',
+                        data: formData,
+                        processData: false,
+                        contentType: false,
+                        dataType: 'json',
+                        success: resolve,
+                        error: (xhr, status, error) => {
+                            reject(this.ajaxManager.handleAjaxError(xhr, status, error));
+                        }
+                    });
+                })
+                : this.ajaxManager.post(this.ajaxParams.ajaxurl, formData);
+
+            request
                 .then(response => {
                     if (this.responseHandler) {
                         this.responseHandler.handle(response, {

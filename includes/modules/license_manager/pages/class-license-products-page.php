@@ -25,6 +25,8 @@ class LicenseProductsPage extends BasePage {
         unset( $context );
 
         $editing_id     = isset( $_GET['product_id'] ) ? absint( wp_unslash( (string) $_GET['product_id'] ) ) : 0;
+        $saved_product  = ! empty( $_GET['saved_product'] );
+        $save_error     = isset( $_GET['save_error'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['save_error'] ) ) : '';
         $products_table = new LicenseProductsTable();
         $products       = $products_table->find_where( [], 200, 0 );
         $editing        = $editing_id > 0 ? $products_table->find( $editing_id ) : null;
@@ -78,6 +80,20 @@ class LicenseProductsPage extends BasePage {
                             'data'  => array_values(
                                 array_filter(
                                     [
+                                        $saved_product ? [
+                                            'type'       => 'alert-box',
+                                            'alert_type' => 'success',
+                                            'title'      => __( 'Product Saved', 'subscriptionpro' ),
+                                            'message'    => __( 'The license product has been saved to the catalog.', 'subscriptionpro' ),
+                                        ] : null,
+                                        '' !== $save_error ? [
+                                            'type'       => 'alert-box',
+                                            'alert_type' => 'error',
+                                            'title'      => __( 'Save Failed', 'subscriptionpro' ),
+                                            'message'    => 'validation' === $save_error
+                                                ? __( 'Name and version are required before a product can be saved.', 'subscriptionpro' )
+                                                : $save_error,
+                                        ] : null,
                                         $editing ? [
                                             'type'       => 'alert-box',
                                             'alert_type' => 'info',
@@ -89,47 +105,25 @@ class LicenseProductsPage extends BasePage {
                                             ),
                                         ] : null,
                                         [
-                                            'type'  => 'section',
+                                            'type'  => 'card',
                                             'title' => __( 'Product Editor', 'subscriptionpro' ),
                                             'icon'  => 'fa-solid fa-box-open',
                                             'data'  => [
+                                                [ 'type' => 'html', 'content' => sprintf( '<input type="hidden" name="subscriptionpro_license_action" value="save_product"><input type="hidden" name="license_product_id" value="%d">%s', (int) ( $editing['id'] ?? 0 ), wp_nonce_field( 'subscriptionpro_license_admin', '_wpnonce', true, false ) ) ],
+                                                [ 'type' => 'text', 'name' => 'license_product_name', 'label' => __( 'Name', 'subscriptionpro' ), 'value' => (string) ( $editing['name'] ?? '' ), 'required' => true ],
+                                                [ 'type' => 'text', 'name' => 'license_product_slug', 'label' => __( 'Slug', 'subscriptionpro' ), 'value' => (string) ( $editing['slug'] ?? '' ), 'description' => __( 'Optional. Leave blank to generate the slug from the product name automatically.', 'subscriptionpro' ) ],
+                                                [ 'type' => 'text', 'name' => 'license_product_version', 'label' => __( 'Version', 'subscriptionpro' ), 'value' => (string) ( $editing['version'] ?? '' ), 'required' => true ],
+                                                [ 'type' => 'text', 'name' => 'license_product_requires', 'label' => __( 'Requires', 'subscriptionpro' ), 'value' => (string) ( $editing['requires'] ?? '' ) ],
+                                                [ 'type' => 'text', 'name' => 'license_product_tested', 'label' => __( 'Tested Up To', 'subscriptionpro' ), 'value' => (string) ( $editing['tested'] ?? '' ) ],
+                                                [ 'type' => 'text', 'name' => 'license_product_icon_url', 'label' => __( 'Icon URL', 'subscriptionpro' ), 'value' => (string) ( $editing['icon_url'] ?? '' ) ],
+                                                [ 'type' => 'text', 'name' => 'license_product_download_url', 'label' => __( 'Download URL', 'subscriptionpro' ), 'value' => (string) ( $editing['download_url'] ?? '' ), 'description' => __( 'Use a stable ZIP URL if you distribute packages from your own storage.', 'subscriptionpro' ) ],
+                                                [ 'type' => 'upload', 'name' => 'license_product_zip', 'label' => __( 'Upload ZIP', 'subscriptionpro' ), 'description' => __( 'Upload a ZIP package directly from the browser when preparing a new release.', 'subscriptionpro' ) ],
+                                                [ 'type' => 'text', 'name' => 'license_product_changelog_url', 'label' => __( 'Changelog URL', 'subscriptionpro' ), 'value' => (string) ( $editing['changelog_url'] ?? '' ) ],
                                                 [
-                                                    'type'  => 'card',
-                                                    'title' => __( 'Package Details', 'subscriptionpro' ),
-                                                    'icon'  => 'fa-solid fa-box',
-                                                    'data'  => [
-                                                        [ 'type' => 'html', 'content' => sprintf( '<input type="hidden" name="subscriptionpro_license_action" value="save_product"><input type="hidden" name="license_product_id" value="%d">', (int) ( $editing['id'] ?? 0 ) ) ],
-                                                        [ 'type' => 'text', 'name' => 'license_product_name', 'label' => __( 'Name', 'subscriptionpro' ), 'value' => (string) ( $editing['name'] ?? '' ), 'required' => true ],
-                                                        [ 'type' => 'text', 'name' => 'license_product_slug', 'label' => __( 'Slug', 'subscriptionpro' ), 'value' => (string) ( $editing['slug'] ?? '' ), 'description' => __( 'Optional. Leave blank to generate the slug from the product name automatically.', 'subscriptionpro' ) ],
-                                                        [ 'type' => 'text', 'name' => 'license_product_version', 'label' => __( 'Version', 'subscriptionpro' ), 'value' => (string) ( $editing['version'] ?? '' ), 'required' => true ],
-                                                        [ 'type' => 'text', 'name' => 'license_product_requires', 'label' => __( 'Requires', 'subscriptionpro' ), 'value' => (string) ( $editing['requires'] ?? '' ) ],
-                                                        [ 'type' => 'text', 'name' => 'license_product_tested', 'label' => __( 'Tested Up To', 'subscriptionpro' ), 'value' => (string) ( $editing['tested'] ?? '' ) ],
-                                                        [ 'type' => 'text', 'name' => 'license_product_icon_url', 'label' => __( 'Icon URL', 'subscriptionpro' ), 'value' => (string) ( $editing['icon_url'] ?? '' ) ],
-                                                        [ 'type' => 'text', 'name' => 'license_product_download_url', 'label' => __( 'Download URL', 'subscriptionpro' ), 'value' => (string) ( $editing['download_url'] ?? '' ), 'description' => __( 'Use a stable ZIP URL if you distribute packages from your own storage.', 'subscriptionpro' ) ],
-                                                        [ 'type' => 'upload', 'name' => 'license_product_zip', 'label' => __( 'Upload ZIP', 'subscriptionpro' ), 'description' => __( 'Upload a ZIP package directly from the browser when preparing a new release.', 'subscriptionpro' ) ],
-                                                        [ 'type' => 'text', 'name' => 'license_product_changelog_url', 'label' => __( 'Changelog URL', 'subscriptionpro' ), 'value' => (string) ( $editing['changelog_url'] ?? '' ) ],
-                                                    ],
-                                                ],
-                                                [
-                                                    'type'  => 'card',
-                                                    'title' => __( 'Publishing Guide', 'subscriptionpro' ),
-                                                    'icon'  => 'fa-solid fa-rocket',
-                                                    'data'  => [
-                                                        [
-                                                            'type'  => 'list',
-                                                            'items' => [
-                                                                [ 'icon' => 'fa-solid fa-check', 'text' => __( 'Each product slug becomes addressable through the update-check endpoints.', 'subscriptionpro' ) ],
-                                                                [ 'icon' => 'fa-solid fa-check', 'text' => __( 'Upload a ZIP or enter a download URL to make version delivery available.', 'subscriptionpro' ) ],
-                                                                [ 'icon' => 'fa-solid fa-check', 'text' => __( 'Keep version, requires, and tested fields aligned with the package you distribute.', 'subscriptionpro' ) ],
-                                                            ],
-                                                        ],
-                                                        [
-                                                            'type'       => 'alert-box',
-                                                            'alert_type' => 'info',
-                                                            'title'      => __( 'Release Tip', 'subscriptionpro' ),
-                                                            'message'    => __( 'Use semantic versions so subscriber update checks can compare releases consistently.', 'subscriptionpro' ),
-                                                        ],
-                                                    ],
+                                                    'type'       => 'alert-box',
+                                                    'alert_type' => 'info',
+                                                    'title'      => __( 'Publishing Guide', 'subscriptionpro' ),
+                                                    'message'    => __( 'Each product slug becomes addressable through the update-check endpoints. Upload a ZIP or enter a download URL, and keep version, requires, and tested fields aligned with the package you distribute.', 'subscriptionpro' ),
                                                 ],
                                             ],
                                         ],
@@ -143,28 +137,23 @@ class LicenseProductsPage extends BasePage {
                             'badge' => $product_count,
                             'data'  => [
                                 [
-                                    'type'  => 'section',
+                                    'type'  => 'card',
                                     'title' => __( 'Product Library', 'subscriptionpro' ),
                                     'icon'  => 'fa-solid fa-boxes-stacked',
                                     'data'  => [ [
-                                        'type'  => 'card',
-                                        'title' => __( 'Published Products', 'subscriptionpro' ),
-                                        'icon'  => 'fa-solid fa-boxes-stacked',
-                                        'data'  => [ [
-                                            'type'       => 'data-table',
-                                            'id'         => 'subscriptionpro-license-products-table',
-                                            'columns'    => [
-                                                'name'     => [ 'title' => __( 'Product', 'subscriptionpro' ) ],
-                                                'version'  => [ 'title' => __( 'Version', 'subscriptionpro' ) ],
-                                                'requires' => [ 'title' => __( 'Compatibility', 'subscriptionpro' ) ],
-                                                'download' => [ 'title' => __( 'Download', 'subscriptionpro' ) ],
-                                                'actions'  => [ 'title' => __( 'Actions', 'subscriptionpro' ) ],
-                                            ],
-                                            'data'       => $this->build_rows( $products ),
-                                            'searchable' => true,
-                                            'pagination' => [ 'enabled' => false ],
-                                            'empty_state'=> [ 'title' => __( 'No license products have been added yet.', 'subscriptionpro' ) ],
-                                        ] ],
+                                        'type'       => 'data-table',
+                                        'id'         => 'subscriptionpro-license-products-table',
+                                        'columns'    => [
+                                            'name'     => [ 'title' => __( 'Product', 'subscriptionpro' ) ],
+                                            'version'  => [ 'title' => __( 'Version', 'subscriptionpro' ) ],
+                                            'requires' => [ 'title' => __( 'Compatibility', 'subscriptionpro' ) ],
+                                            'download' => [ 'title' => __( 'Download', 'subscriptionpro' ) ],
+                                            'actions'  => [ 'title' => __( 'Actions', 'subscriptionpro' ) ],
+                                        ],
+                                        'data'       => $this->build_rows( $products ),
+                                        'searchable' => true,
+                                        'pagination' => [ 'enabled' => false ],
+                                        'empty_state'=> [ 'title' => __( 'No license products have been added yet.', 'subscriptionpro' ) ],
                                     ] ],
                                 ],
                             ],
@@ -175,7 +164,9 @@ class LicenseProductsPage extends BasePage {
             'form'      => [
                 'enable'     => true,
                 'id'         => 'subscriptionpro-license-product-form',
-                'ajax'       => false,
+                'ajax'       => true,
+                'action'     => 'subscriptionpro_license_save_product',
+                'nonce'      => $this->create_nonce(),
                 'submit'     => [
                     'text'         => $editing ? __( 'Update Product', 'subscriptionpro' ) : __( 'Save Product', 'subscriptionpro' ),
                     'button_style' => 'primary',

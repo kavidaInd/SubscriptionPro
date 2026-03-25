@@ -24,6 +24,7 @@ namespace SubscriptionPro\modules;
 
 use SubscriptionPro\contracts\ModuleSchemaInterface;
 use SubscriptionPro\Plugin;
+use SubscriptionPro\support\LicenseInfo;
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
@@ -42,6 +43,9 @@ class ModuleManager {
     private const ACTIVE_OPTION    = 'subscriptionpro_module_active_';
     private const DISABLED_OPTION  = 'subscriptionpro_module_disabled_';
     private const UPGRADE_URL      = 'https://subscriptionpro.in/';
+
+    /** @var array<string,mixed>|null */
+    private ?array $license_status = null;
 
     public function __construct( Plugin $plugin ) {
         $this->plugin      = $plugin;
@@ -62,16 +66,18 @@ class ModuleManager {
 
         foreach ( $all as $id => &$m ) {
             $license_required = $m['license_required'] ?? 'free';
-            $license_ok       = true;
+            $license_ok       = $this->is_license_allowed( $id );
+            $is_active        = $this->is_active( $id );
 
             $m['is_builtin']       = isset( $built_in[ $id ] );
-            $m['is_active']        = $this->is_active( $id );
+            $m['is_active']        = $is_active;
             $m['is_loaded']        = $this->plugin->modules->has( $id );
             $m['is_installed']     = true;
             $m['license_required'] = $license_required;
             $m['license_ok']       = $license_ok;
-            $m['can_activate']     = $license_ok && ! $m['is_active'];
-            $m['upgrade_url']      = ! $license_ok ? self::UPGRADE_URL : '';
+            $m['can_activate']     = ! $is_active;
+            $m['is_locked']        = ! $license_ok && 'free' !== $license_required;
+            $m['upgrade_url']      = ! $license_ok ? $this->get_upgrade_url() : '';
         }
         unset( $m );
 
@@ -251,7 +257,10 @@ class ModuleManager {
 
     public function get_modules_dir(): string { return $this->modules_dir; }
     public function get_modules_url(): string { return $this->modules_url; }
-    public function get_upgrade_url(): string { return self::UPGRADE_URL; }
+    public function get_upgrade_url(): string {
+        $status = $this->get_license_status();
+        return (string) ( $status['upgrade_url'] ?? self::UPGRADE_URL );
+    }
 
     public function is_builtin( string $id ): bool {
         return array_key_exists( $id, $this->get_builtin_manifests() );
@@ -262,6 +271,37 @@ class ModuleManager {
         $active = get_option( self::ACTIVE_OPTION . $id );
         if ( $active !== false ) { return (bool) $active; }
         return $this->is_builtin( $id );
+    }
+
+    public function get_license_status(): array {
+        if ( null !== $this->license_status ) {
+            return $this->license_status;
+        }
+
+        $license = $this->plugin->license instanceof LicenseInfo
+            ? $this->plugin->license->force( true )
+            : LicenseInfo::make()->force( true );
+
+        $status = $license->getStatus();
+
+        if ( empty( $status['upgrade_url'] ) ) {
+            $status['upgrade_url'] = self::UPGRADE_URL;
+        }
+
+        $this->license_status = $status;
+
+        return $this->license_status;
+    }
+
+    public function is_license_allowed( string $id ): bool {
+        $required = $this->normalize_license_tier( $this->get_license_required( $id ) );
+        $current  = $this->normalize_license_tier( (string) ( $this->get_license_status()['plan'] ?? 'free' ) );
+
+        return $this->license_rank( $current ) >= $this->license_rank( $required );
+    }
+
+    public function can_boot( string $id ): bool {
+        return $this->is_active( $id );
     }
 
     public function register_autoloaders(): void {
@@ -407,6 +447,28 @@ class ModuleManager {
         if ( isset( $builtins[ $id ] ) ) { return $builtins[ $id ]['license_required'] ?? 'free'; }
         $installed = $this->get_installed_option();
         return $installed[ $id ]['license_required'] ?? 'free';
+    }
+
+    private function normalize_license_tier( string $tier ): string {
+        $tier = sanitize_key( strtolower( $tier ) );
+
+        if ( in_array( $tier, [ 'free', 'pro', 'agency' ], true ) ) {
+            return $tier;
+        }
+
+        return 'free' === $tier ? 'free' : 'pro';
+    }
+
+    private function license_rank( string $tier ): int {
+        switch ( $tier ) {
+            case 'agency':
+                return 2;
+            case 'pro':
+                return 1;
+            case 'free':
+            default:
+                return 0;
+        }
     }
 
     private function get_module_name( string $id ): string {
